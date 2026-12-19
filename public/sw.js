@@ -1,5 +1,5 @@
 // Ambient Clock — Progressive Web App Service Worker
-const CACHE_NAME = 'ambient-clock-v4';
+const CACHE_NAME = 'ambient-clock-v5';
 
 const CORE_ASSETS = [
   './',

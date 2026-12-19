@@ -1,0 +1,44 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="320dp"
+    android:height="180dp"
+    android:viewportWidth="320"
+    android:viewportHeight="180">
+    <!-- Pure Classic Background -->
+    <path
+        android:fillColor="#09090B"
+        android:pathData="M0,0h320v180h-320z" />
+    <!-- Outer Classic Dial Ring -->
+    <path
+        android:strokeColor="#FFFFFF"
+        android:strokeAlpha="0.92"
+        android:strokeWidth="3.2"
+        android:pathData="M160,90m-42,0a42,42 0 1,0 84,0a42,42 0 1,0 -84,0" />
+    <!-- Hour Hand -->
+    <group
+        android:pivotX="160"
+        android:pivotY="90"
+        android:rotation="305">
+        <path
+            android:strokeColor="#FFFFFF"
+            android:strokeWidth="4.6"
+            android:strokeLineCap="round"
+            android:pathData="M160,90L160,67" />
+    </group>
+    <!-- Minute Hand -->
+    <group
+        android:pivotX="160"
+        android:pivotY="90"
+        android:rotation="55">
+        <path
+            android:strokeColor="#FFFFFF"
+            android:strokeWidth="3.6"
+            android:strokeLineCap="round"
+            android:pathData="M160,90L160,56" />
+    </group>
+    <!-- Center Pivot -->
+    <path
+        android:fillColor="#09090B"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="1.8"
+        android:pathData="M160,90m-3.6,0a3.6,3.6 0 1,0 7.2,0a3.6,3.6 0 1,0 -7.2,0" />
+</vector>
