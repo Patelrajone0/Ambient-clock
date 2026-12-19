@@ -85,14 +85,25 @@ Digital Asset Links verification is **mandatory** both to hide the browser URL b
 
 ---
 
-## 5. Data Safety & App Content Answers
+## 5. App Content Declarations (All 10 Play Console Items)
 
-- **Does the app collect or share user data?**
-  - **Approximate location** — *Optional*, only when user taps device location in Weather widget; sent transiently to Open-Meteo / BigDataCloud (ephemeral, not stored by us).
-  - **Purchase history** — *Yes*, handled by Google Play Billing for Ambient Premium subscription validation and restoration.
-  - **Device or other IDs** — *Yes*, if Google AdSense remains enabled on the web app.
-  - **Preferences** — Stored locally on device (`localStorage`), not collected by our servers.
-- **In-app purchases:** Select **Yes**.
-- **Contains Ads:** Select **Yes** if Google AdSense remains enabled.
-- **Content Rating:** Everyone / PEGI 3.
-- **Target Audience:** General audience (13+ recommended if ads are enabled).
+1. **Set privacy policy:** `https://ambient-clock.onrender.com/privacy.html` *(verified live `200 OK`)*
+2. **Sign in details:** Select **All functionality is available without special access** (no account/login system).
+3. **Ads:** Select **Yes, my app contains ads** *(because Google AdSense is loaded in `index.html` and rendered in `SettingsModal.tsx`; switch to No only if you remove AdSense)*.
+4. **Content rating (IARC):**
+   - Category: **Utility, Productivity, Communication, or Other**
+   - Violence / sexuality / language / drugs / gambling / UGC / location-sharing with users: **No**
+   - Digital / in-app purchases: **Yes** (Ambient Premium subscription)
+   - Expected rating: **Everyone / PEGI 3**
+5. **Target audience:** Select **13–15, 16–17, 18 and over** (avoid under 13 because AdSense is active); answer **No** to appealing to children.
+6. **Data safety:**
+   - Collects or shares user data? **Yes**
+   - Encrypted in transit? **Yes** (HTTPS)
+   - Accounts / account deletion? **No** (no accounts; preferences stay local)
+   - **Location → Approximate location:** Collected **Yes**, Shared **Yes** (sent transiently to Open-Meteo & BigDataCloud when user taps locate in Weather), Ephemeral **Yes**, **Optional**, Purpose: **App functionality**
+   - **Financial info → Purchase history:** Collected **Yes** (via Google Play Billing), Shared **No**, **Optional**, Purpose: **App functionality**
+   - **Device or other IDs:** Collected **Yes**, Shared **Yes** (Google AdSense), **Required** while AdSense is active, Purposes: **Advertising or marketing**, **Analytics**, **Fraud prevention, security, and compliance**
+7. **Government apps:** **No**
+8. **Financial features:** **My app doesn't provide any financial features** *(Play Billing subscriptions for themes do not count as financial features)*
+9. **Health:** **My app does not have any health features**
+10. **Trader status (EEA Digital Services Act):** Answer based on your real status — because the app offers paid subscriptions and includes ads, Google Play generally considers monetized apps to be a **Trader** (verify in Play Console; requires contact details displayed on the EEA listing).
