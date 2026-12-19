@@ -1,24 +1,35 @@
 # Google Play Store Submission Checklist — Ambient Clock
 
-This repository is configured as a **Trusted Web Activity (TWA)** wrapping your live Render deployment (`https://ambient-clock.onrender.com/`), targeting **Android 16 (API 36)** with package ID `com.ambient.clock`.
+This repository is configured as a **Trusted Web Activity (TWA)** wrapping your live Render deployment (`https://ambient-clock.onrender.com/`), targeting **Android 16 (API 36)** with **Google Play Billing Library 8.x** (`com.google.androidbrowserhelper:billing:1.2.0`) and package ID `com.ambient.clock`.
 
 ---
 
-## 1. Pre-Upload Policy Fixes (Important!)
+## 1. Google Play Billing Setup (Required for Paid Themes & Fonts)
 
-Before submitting to **Production** review, resolve these two items inside the web app:
-
-1. **Demo pricing modal (`src/components/Modals/PremiumModal.tsx`):** Currently displays `₹150 / ₹250 / ₹450` pricing cards with an *"Instant Demo Unlock"* button. Google Play rejects deceptive/non-Play-Billing pricing UI for digital features. Either remove the paywall (make themes free), or implement Google Play Billing / Digital Goods API before publishing.
-2. **AdSense placeholder slot (`src/components/AdSense/AdSenseBanner.tsx`):** Uses `adSlot="1234567890"`. Replace with your approved AdSense slot ID or hide the banner until approved.
-3. **Package ID check:** Verify `com.ambient.clock` is available in Play Console before creating the app. (Once published, `applicationId` is permanent. If taken, update `android/app/build.gradle.kts`, `android/app/src/main/res/values/strings.xml`, and `public/.well-known/assetlinks.json`.)
+1. **App Pricing:**
+   - Because some themes, fonts, and soundscapes are unlocked via in-app purchases while the core clock is usable free, choose **Free** under *App pricing* in Play Console (and set up the paid unlocks below).
+   - *(If you also want to charge upfront to download the app, set a base price instead — note Play Console lets you switch Paid → Free later, never Free → Paid.)*
+2. **Create Subscriptions / In-App Products** matching the exact SKUs wired into [usePlayBilling.ts](../src/hooks/usePlayBilling.ts):
+   - `ambient_premium_3m` — 3 Months (e.g. `₹150`)
+   - `ambient_premium_6m` — 6 Months (e.g. `₹250`)
+   - `ambient_premium_1y` — 1 Year (e.g. `₹450`)
+   - Make sure each SKU is **Active** before testing checkout inside the Internal Testing track.
+3. **CRITICAL — 72-Hour Purchase Acknowledgment Backend:**
+   - Google Play **automatically refunds** any subscription or non-consumable purchase that is not acknowledged within **3 days (72 hours)**.
+   - Deploy a small backend endpoint (e.g., Render Web Service or Cloudflare Worker) that receives `{ packageName, sku, purchaseToken }`, verifies it with the **Google Play Developer API**, and calls `purchases.subscriptions.acknowledge` (or `purchases.products.acknowledge` for one-time unlocks).
+   - Set `VITE_BILLING_VERIFY_URL` in your web app build environment (Render dashboard / `.github/workflows/static.yml`) to point to that endpoint — [usePlayBilling.ts](../src/hooks/usePlayBilling.ts) already calls it automatically when set!
+4. **AdSense placeholder slot (`src/components/AdSense/AdSenseBanner.tsx`):**
+   - Still uses `adSlot="1234567890"`. Replace with your approved AdSense slot ID or hide the banner until approved.
+5. **Package ID check:**
+   - Verify `com.ambient.clock` is available in Play Console before creating the app. (Once published, `applicationId` is permanent. If taken, update `android/app/build.gradle.kts`, `android/app/src/main/res/values/strings.xml`, `src/hooks/usePlayBilling.ts`, and `public/.well-known/assetlinks.json`.)
 
 ---
 
 ## 2. Create Your Upload Keystore & Build Signed `.aab`
 
-Because no JDK / Android SDK is installed on your local Windows PC, GitHub Actions is already configured to build the signed `.aab` in the cloud via [android-release.yml](../.github/workflows/android-release.yml).
+Because no JDK / Android SDK is installed on your local Windows PC, GitHub Actions is configured to build the signed `.aab` in the cloud via [android-release.yml](../.github/workflows/android-release.yml).
 
-1. On any machine with JDK 17 (or inside Android Studio / WSL / Cloud Shell), generate your upload keystore and back it up somewhere safe (**never commit it to Git**):
+1. On any machine with JDK 17 (Android Studio / WSL / Cloud Shell), generate your upload keystore and back it up safely (**never commit it to Git**):
    ```bash
    keytool -genkeypair -v \
      -keystore release-upload.jks \
@@ -29,27 +40,23 @@ Because no JDK / Android SDK is installed on your local Windows PC, GitHub Actio
    - **PowerShell:** `[Convert]::ToBase64String([IO.File]::ReadAllBytes("release-upload.jks")) | Set-Clipboard`
    - **macOS/Linux:** `base64 -w 0 release-upload.jks`
 3. In GitHub → **Settings → Secrets and variables → Actions**, add:
-   - `ANDROID_KEYSTORE_BASE64` — Base64 output above
-   - `ANDROID_KEYSTORE_PASSWORD` — keystore password
-   - `ANDROID_KEY_ALIAS` — `upload`
-   - `ANDROID_KEY_PASSWORD` — key password
-4. Run **GitHub → Actions → Build Android Release (.aab) → Run workflow**.
-5. Download `ambient-clock-release-signed-aab` (`app-release.aab`).
-
-*(Alternatively, open the `android/` folder in Android Studio Meerkat+, copy `android/keystore.properties.example` to `android/keystore.properties`, and use **Build → Generate Signed App Bundle / APK**.)*
+   - `ANDROID_KEYSTORE_BASE64`
+   - `ANDROID_KEYSTORE_PASSWORD`
+   - `ANDROID_KEY_ALIAS` (`upload`)
+   - `ANDROID_KEY_PASSWORD`
+4. Run **GitHub → Actions → Build Android Release (.aab) → Run workflow** and download `ambient-clock-release-signed-aab` (`app-release.aab`).
 
 ---
 
-## 3. Verify Digital Asset Links (Removes Browser Bar!)
+## 3. Verify Digital Asset Links (Removes Browser Bar & Enables Billing!)
 
-Once you upload your first `.aab` to Google Play (Internal/Closed Testing) and enable **Play App Signing**:
+Digital Asset Links verification is **mandatory** both to hide the browser URL bar and to allow the Digital Goods API / Google Play Billing inside the TWA.
 
-1. In Play Console, go to **Test and release → App integrity → App signing**.
-2. Copy the **SHA-256 certificate fingerprint** from **App signing key certificate**.
-   *(For local debug/sideload testing, you can add your upload keystore's SHA-256 fingerprint too as a second entry in the array.)*
-3. Paste it into [public/.well-known/assetlinks.json](../public/.well-known/assetlinks.json), replacing `REPLACE_WITH_GOOGLE_PLAY_APP_SIGNING_SHA256_FINGERPRINT`.
-4. Commit and push to `main` so Render redeploys `https://ambient-clock.onrender.com/.well-known/assetlinks.json`.
-5. Confirm it returns `200 OK` with `Content-Type: application/json`.
+1. Upload your first signed `.aab` to **Internal Testing** in Play Console (with **Play App Signing** enabled).
+2. Copy the **SHA-256 certificate fingerprint** from **Test and release → App integrity → App signing → App signing key certificate**.
+   *(For local sideload testing, you can add your upload keystore's SHA-256 as a second entry in the array.)*
+3. Replace `REPLACE_WITH_GOOGLE_PLAY_APP_SIGNING_SHA256_FINGERPRINT` in [public/.well-known/assetlinks.json](../public/.well-known/assetlinks.json).
+4. Commit and push to `main` so Render deploys `https://ambient-clock.onrender.com/.well-known/assetlinks.json`.
 
 ---
 
@@ -68,11 +75,13 @@ Once you upload your first `.aab` to Google Play (Internal/Closed Testing) and e
   > • World Clock & optional local weather widget
   > • Ambient soundscapes for deep focus and relaxation
   > • Works cleanly in portrait, landscape desk dock, and full-screen immersive mode
+  >
+  > Optional Ambient Premium subscription unlocks additional themes, subscriber serif fonts, and ambient soundscapes via Google Play Billing.
 - **Category:** Tools (or Productivity / Lifestyle)
 - **Privacy Policy URL:** `https://ambient-clock.onrender.com/privacy.html`
 - **App Icon:** [icon-512.png](./icon-512.png) (`512×512` 32-bit PNG, sharp corners)
 - **Feature Graphic:** [feature-graphic-1024x500.png](./feature-graphic-1024x500.png) (`1024×500` 24-bit RGB PNG, no alpha)
-- **Screenshots:** Upload at least 2 phone screenshots (you can start from `public/screenshot-mobile.png` and capture 1–3 additional Android screenshots showing Nightstand mode, themes, and widgets).
+- **Screenshots:** Upload at least 2 phone screenshots (you can start from `public/screenshot-mobile.png` and add 1–3 captures showing Nightstand mode, themes, and widgets).
 
 ---
 
@@ -80,8 +89,10 @@ Once you upload your first `.aab` to Google Play (Internal/Closed Testing) and e
 
 - **Does the app collect or share user data?**
   - **Approximate location** — *Optional*, only when user taps device location in Weather widget; sent transiently to Open-Meteo / BigDataCloud (ephemeral, not stored by us).
-  - **Device or other IDs** — *Yes*, if Google AdSense remains enabled on the web app (used by Google for Advertising/Marketing & Fraud prevention).
+  - **Purchase history** — *Yes*, handled by Google Play Billing for Ambient Premium subscription validation and restoration.
+  - **Device or other IDs** — *Yes*, if Google AdSense remains enabled on the web app.
   - **Preferences** — Stored locally on device (`localStorage`), not collected by our servers.
+- **In-app purchases:** Select **Yes**.
 - **Contains Ads:** Select **Yes** if Google AdSense remains enabled.
 - **Content Rating:** Everyone / PEGI 3.
 - **Target Audience:** General audience (13+ recommended if ads are enabled).

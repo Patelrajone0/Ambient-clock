@@ -87,5 +87,6 @@ android {
 
 dependencies {
     implementation("com.google.androidbrowserhelper:androidbrowserhelper:2.8.0")
+    implementation("com.google.androidbrowserhelper:billing:1.2.0")
     implementation("androidx.core:core:1.15.0")
 }

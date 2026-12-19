@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useState, useEffect, ReactNode, useCallback } from 'react';
 import { AmbientState, FontId, ThemeId } from '../types';
 import { DEFAULT_STATE } from '../constants';
+import { fetchActivePlayPlan } from '../hooks/usePlayBilling';
 
 export type ModalType = 'settings' | 'premium' | 'countdown' | 'pomodoro' | 'install' | null;
 
@@ -75,6 +76,23 @@ export const AmbientProvider: React.FC<{ children: ReactNode }> = ({ children })
 
   const activateSubscription = useCallback((plan: '3m' | '6m' | '1y') => {
     updateState({ isPremium: true, subscriptionPlan: plan });
+  }, [updateState]);
+
+  // Sync entitlements from Google Play Billing when running inside the Android TWA
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      const { supported, plan } = await fetchActivePlayPlan();
+      if (cancelled || !supported) return;
+      if (plan) {
+        updateState({ isPremium: true, subscriptionPlan: plan });
+      } else {
+        updateState({ isPremium: false, subscriptionPlan: null });
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
   }, [updateState]);
 
   const openModal = useCallback((modal: ModalType) => {

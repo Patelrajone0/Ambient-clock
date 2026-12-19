@@ -1,97 +1,179 @@
 import React, { useState } from 'react';
 import { useAmbient } from '../../context/AmbientContext';
+import { PlanId, usePlayBilling } from '../../hooks/usePlayBilling';
+
+const DEFAULT_PRICES: Record<PlanId, string> = {
+  '3m': '₹150',
+  '6m': '₹250',
+  '1y': '₹450',
+};
+
+const DEFAULT_MONTHLY: Record<PlanId, string> = {
+  '3m': '₹50 / month',
+  '6m': '₹41.6 / month',
+  '1y': '₹37.5 / month',
+};
 
 export const PremiumModal: React.FC = () => {
   const { activeModal, closeModal, activateSubscription } = useAmbient();
-  const [selectedPlan, setSelectedPlan] = useState<'3m' | '6m' | '1y'>('1y');
+  const { isAvailable, isLoading, isPurchasing, prices, error, setError, purchasePlan, restorePurchases } =
+    usePlayBilling();
+  const [selectedPlan, setSelectedPlan] = useState<PlanId>('1y');
+  const [statusMessage, setStatusMessage] = useState<string | null>(null);
 
   if (activeModal !== 'premium') return null;
 
-  const handleActivate = () => {
-    activateSubscription(selectedPlan);
-    closeModal();
-    const planName =
-      selectedPlan === '1y'
-        ? '1 Year (₹450)'
-        : selectedPlan === '6m'
-        ? '6 Months (₹250)'
-        : '3 Months (₹150)';
-    alert(
-      `🎉 Subscription Activated!\n\nYou're now subscribed to Ambient Premium on the ${planName} plan. All aesthetic themes, subscriber serif fonts, and soundscapes are unlocked!`
-    );
+  const handleSubscribe = async () => {
+    setStatusMessage(null);
+    const result = await purchasePlan(selectedPlan);
+    if (result.ok) {
+      activateSubscription(selectedPlan);
+      setStatusMessage('Ambient Premium is now unlocked on your account.');
+      setTimeout(() => {
+        setStatusMessage(null);
+        closeModal();
+      }, 1400);
+    }
   };
+
+  const handleRestore = async () => {
+    setStatusMessage(null);
+    const plan = await restorePurchases();
+    if (plan) {
+      activateSubscription(plan);
+      setStatusMessage('Active Google Play subscription restored.');
+      setTimeout(() => {
+        setStatusMessage(null);
+        closeModal();
+      }, 1400);
+    }
+  };
+
+  const displayPrice = (plan: PlanId) => prices[plan] ?? DEFAULT_PRICES[plan];
+  const showFallbackMonthly = (plan: PlanId) => !prices[plan];
 
   return (
     <div
       className="modal-overlay active"
       id="premium-modal-overlay"
       onClick={e => {
-        if (e.target === e.currentTarget) closeModal();
+        if (e.target === e.currentTarget && !isPurchasing) closeModal();
       }}
     >
       <div className="settings-modal" style={{ maxWidth: '580px', textAlign: 'center' }}>
         <div className="modal-header">
           <h2 className="modal-title" style={{ margin: '0 auto', color: '#f59e0b' }}>
-            <span>✨</span> Ambient Premium Upgrade
+            <span>✨</span> Ambient Premium
           </h2>
-          <button className="close-btn" onClick={closeModal} aria-label="Close Upgrade Modal">
+          <button
+            className="close-btn"
+            onClick={closeModal}
+            disabled={isPurchasing}
+            aria-label="Close Upgrade Modal"
+          >
             ✕
           </button>
         </div>
 
         <div className="modal-body" style={{ padding: '1.75rem 2rem' }}>
           <p style={{ fontSize: '0.95rem', color: 'var(--text-muted)', lineHeight: '1.5' }}>
-            Unlock all aesthetic themes (Sakura Drift, Sunset Glow, Zen Forest Mist, Nebula Dust, Kyoto Bamboo, Lavender Dream, Cozy Ember, Moonlight Cloud, Ocean Breeze), Web Audio Soundscapes, and Subscriber Fonts.
+            Unlock all premium themes (Sakura Drift, Sunset Glow, Zen Forest Mist, Nebula Dust, Bamboo Grove, Lavender Dream, Cozy Ember, Moonlight Cloud, Ocean Breeze), subscriber serif fonts, and ambient soundscapes.
           </p>
 
           {/* Pricing Grid */}
           <div className="pricing-grid" id="pricing-grid">
-            <div
-              className={`pricing-card ${selectedPlan === '3m' ? 'selected' : ''}`}
-              onClick={() => setSelectedPlan('3m')}
-            >
-              <span className="pricing-duration">3 Months</span>
-              <div className="pricing-price">₹150</div>
-              <span className="pricing-period">₹50 / month</span>
-            </div>
-
-            <div
-              className={`pricing-card ${selectedPlan === '6m' ? 'selected' : ''}`}
-              onClick={() => setSelectedPlan('6m')}
-            >
-              <span className="pricing-duration">6 Months</span>
-              <div className="pricing-price">₹250</div>
-              <span className="pricing-period">₹41.6 / month</span>
-            </div>
-
-            <div
-              className={`pricing-card ${selectedPlan === '1y' ? 'selected' : ''}`}
-              onClick={() => setSelectedPlan('1y')}
-            >
-              <span className="pricing-discount-badge">10% OFF</span>
-              <span className="pricing-duration">1 Year</span>
-              <div className="pricing-price">₹450</div>
-              <span className="pricing-period">₹37.5 / month</span>
-            </div>
+            {(['3m', '6m', '1y'] as PlanId[]).map(plan => {
+              const label = plan === '3m' ? '3 Months' : plan === '6m' ? '6 Months' : '1 Year';
+              return (
+                <div
+                  key={plan}
+                  className={`pricing-card ${selectedPlan === plan ? 'selected' : ''}`}
+                  onClick={() => {
+                    setError(null);
+                    setSelectedPlan(plan);
+                  }}
+                >
+                  {plan === '1y' && <span className="pricing-discount-badge">BEST VALUE</span>}
+                  <span className="pricing-duration">{label}</span>
+                  <div className="pricing-price">{displayPrice(plan)}</div>
+                  {showFallbackMonthly(plan) && (
+                    <span className="pricing-period">{DEFAULT_MONTHLY[plan]}</span>
+                  )}
+                </div>
+              );
+            })}
           </div>
 
-          <button
-            className="action-btn"
-            id="activate-subscription-btn"
-            onClick={handleActivate}
-            style={{
-              width: '100%',
-              background: 'linear-gradient(135deg, #f59e0b, #ec4899)',
-              border: 'none',
-              padding: '0.9rem',
-              fontSize: '1rem',
-            }}
-          >
-            🚀 Activate Subscription (Instant Demo Unlock)
-          </button>
+          {statusMessage && (
+            <div style={{ marginBottom: '0.9rem', fontSize: '0.88rem', color: '#34d399' }}>
+              {statusMessage}
+            </div>
+          )}
 
-          <div style={{ marginTop: '0.75rem', fontSize: '0.75rem', color: 'var(--text-dim)' }}>
-            🔒 Instant unlock • Cancel anytime • 100% Offline Capable
+          {error && (
+            <div style={{ marginBottom: '0.9rem', fontSize: '0.86rem', color: '#f87171' }}>
+              {error}
+            </div>
+          )}
+
+          {isLoading ? (
+            <div style={{ padding: '0.75rem', fontSize: '0.9rem', color: 'var(--text-muted)' }}>
+              Checking Google Play Billing...
+            </div>
+          ) : isAvailable ? (
+            <>
+              <button
+                className="action-btn"
+                id="activate-subscription-btn"
+                onClick={handleSubscribe}
+                disabled={isPurchasing}
+                style={{
+                  width: '100%',
+                  background: 'linear-gradient(135deg, #f59e0b, #ec4899)',
+                  border: 'none',
+                  padding: '0.9rem',
+                  fontSize: '1rem',
+                  opacity: isPurchasing ? 0.7 : 1,
+                }}
+              >
+                {isPurchasing ? 'Opening Google Play...' : 'Continue with Google Play'}
+              </button>
+
+              <button
+                type="button"
+                onClick={handleRestore}
+                disabled={isPurchasing}
+                style={{
+                  marginTop: '0.75rem',
+                  background: 'transparent',
+                  border: 'none',
+                  color: 'var(--text-muted)',
+                  fontSize: '0.85rem',
+                  textDecoration: 'underline',
+                  cursor: 'pointer',
+                }}
+              >
+                Restore existing purchase
+              </button>
+            </>
+          ) : (
+            <div
+              style={{
+                padding: '0.9rem 1rem',
+                borderRadius: '10px',
+                border: '1px solid var(--glass-border)',
+                background: 'rgba(255, 255, 255, 0.04)',
+                fontSize: '0.88rem',
+                color: 'var(--text-muted)',
+                lineHeight: '1.5',
+              }}
+            >
+              Subscriptions are processed securely via Google Play inside the <strong>Ambient Clock</strong> Android app.
+            </div>
+          )}
+
+          <div style={{ marginTop: '0.9rem', fontSize: '0.75rem', color: 'var(--text-dim)' }}>
+            Manage or cancel anytime in Google Play → Payments &amp; subscriptions.
           </div>
         </div>
       </div>
