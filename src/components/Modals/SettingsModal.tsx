@@ -11,7 +11,7 @@ import { FontId, ScreensaverColorMode, ScreensaverSize, ThemeId } from '../../ty
 import { AdSenseBanner } from '../AdSense/AdSenseBanner';
 import { AmbientColorPicker } from '../UI/AmbientColorPicker';
 import { usePWAInstall } from '../../hooks/usePWAInstall';
-import { CheckCircle2, Download, Sparkles } from 'lucide-react';
+import { CheckCircle2, Download, HelpCircle, Mail, Shield, Sparkles } from 'lucide-react';
 
 
 export const SettingsModal: React.FC = () => {
@@ -653,6 +653,75 @@ export const SettingsModal: React.FC = () => {
           <div className="setting-group" id="adsense-banner" style={{ marginTop: '0.5rem' }}>
             <div className="setting-title">Sponsored Announcement</div>
             <AdSenseBanner adClient="ca-pub-7606917595989618" adSlot="1234567890" />
+          </div>
+
+          {/* Privacy Policy, Contact & Help */}
+          <div
+            className="setting-group"
+            id="settings-legal-links"
+            style={{
+              marginTop: '0.5rem',
+              paddingTop: '1rem',
+              borderTop: '1px solid var(--glass-border)',
+            }}
+          >
+            <div className="setting-title">Legal &amp; Support</div>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.6rem', marginTop: '0.5rem' }}>
+              <a
+                href="./privacy.html"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="action-btn secondary-btn"
+                id="settings-privacy-link"
+                style={{
+                  flex: '1 1 120px',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: '0.45rem',
+                  textDecoration: 'none',
+                  fontSize: '0.85rem',
+                }}
+              >
+                <Shield size={15} /> Privacy Policy
+              </a>
+              <a
+                href="./contact.html"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="action-btn secondary-btn"
+                id="settings-contact-link"
+                style={{
+                  flex: '1 1 120px',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: '0.45rem',
+                  textDecoration: 'none',
+                  fontSize: '0.85rem',
+                }}
+              >
+                <Mail size={15} /> Contact
+              </a>
+              <a
+                href="./help.html"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="action-btn secondary-btn"
+                id="settings-help-link"
+                style={{
+                  flex: '1 1 120px',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: '0.45rem',
+                  textDecoration: 'none',
+                  fontSize: '0.85rem',
+                }}
+              >
+                <HelpCircle size={15} /> Help
+              </a>
+            </div>
           </div>
         </div>
       </div>
