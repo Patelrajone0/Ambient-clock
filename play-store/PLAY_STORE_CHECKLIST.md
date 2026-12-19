@@ -88,7 +88,7 @@ Digital Asset Links verification is **mandatory** both to hide the browser URL b
 ## 5. App Content Declarations (All 10 Play Console Items)
 
 1. **Set privacy policy:** `https://ambient-clock.onrender.com/privacy.html` *(verified live `200 OK`)*
-2. **Sign in details:** Select **All functionality is available without special access** (no account/login system).
+2. **Sign in details (Is any part of your app restricted?):** Select **Yes** *(because premium themes, fonts, and soundscapes require a paid subscription via Google Play Billing)*. Under instructions/notes, state: no account or login is required; core clock, free themes, fonts, timers, weather, and nightstand mode work immediately; paid items unlock via Google Play Billing (`ambient_premium_3m`, `ambient_premium_6m`, `ambient_premium_1y`).
 3. **Ads:** Select **Yes, my app contains ads** *(because Google AdSense is loaded in `index.html` and rendered in `SettingsModal.tsx`; switch to No only if you remove AdSense)*.
 4. **Content rating (IARC):**
    - Category: **Utility, Productivity, Communication, or Other**
