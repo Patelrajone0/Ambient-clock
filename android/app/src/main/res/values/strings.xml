@@ -1,0 +1,14 @@
+<resources>
+    <string name="app_name">Ambient Clock</string>
+    <string name="launch_url" translatable="false">https://ambient-clock.onrender.com/</string>
+    <string name="provider_authority" translatable="false">com.ambient.clock.fileprovider</string>
+    <string name="asset_statements" translatable="false">
+        [{
+            \"relation\": [\"delegate_permission/common.handle_all_urls\"],
+            \"target\": {
+                \"namespace\": \"web\",
+                \"site\": \"https://ambient-clock.onrender.com\"
+            }
+        }]
+    </string>
+</resources>

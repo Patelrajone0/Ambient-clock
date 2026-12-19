@@ -11,6 +11,9 @@ services:
       - path: /manifest.json
         name: Content-Type
         value: application/manifest+json
+      - path: /.well-known/assetlinks.json
+        name: Content-Type
+        value: application/json
     routes:
       - type: rewrite
         source: /*

@@ -26,6 +26,15 @@ dist-ssr
 # TypeScript build info
 tsconfig.tsbuildinfo
 
+# Android build artifacts & signing secrets
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+android/keystore.properties
+*.jks
+*.keystore
+
 # Subprojects / Unrelated
 biz-nexus/
 

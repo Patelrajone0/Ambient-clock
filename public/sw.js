@@ -1,5 +1,5 @@
 // Ambient Clock — Progressive Web App Service Worker
-const CACHE_NAME = 'ambient-clock-v5';
+const CACHE_NAME = 'ambient-clock-v6';
 
 const CORE_ASSETS = [
   './',
@@ -8,6 +8,7 @@ const CORE_ASSETS = [
   './favicon.svg',
   './icon-192.png',
   './icon-512.png',
+  './icon-512-maskable.png',
 ];
 
 // Installation: pre-cache core application shell safely and activate immediately
