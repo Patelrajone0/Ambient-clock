@@ -10,7 +10,11 @@ import { PremiumModal } from './components/Modals/PremiumModal';
 import { CountdownEditModal } from './components/Modals/CountdownEditModal';
 import { InstallModal } from './components/Modals/InstallModal';
 
+import { useWakeLock } from './hooks/useWakeLock';
+
 const AmbientApp: React.FC = () => {
+  useWakeLock(true);
+
   return (
     <>
       {/* Background Animated Themes Canvas & Scanline */}

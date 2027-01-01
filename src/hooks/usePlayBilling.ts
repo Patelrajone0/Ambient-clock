@@ -96,6 +96,7 @@ export function usePlayBilling() {
   const [prices, setPrices] = useState<Partial<Record<PlanId, string>>>({});
   const [error, setError] = useState<string | null>(null);
   const serviceRef = useRef<DigitalGoodsService | null>(null);
+  const rawPricesRef = useRef<Partial<Record<PlanId, DigitalGoodsPrice>>>({});
 
   useEffect(() => {
     let cancelled = false;
@@ -115,12 +116,15 @@ export function usePlayBilling() {
         const details = await service.getDetails(Object.values(PLAY_SKUS));
         if (cancelled) return;
         const localized: Partial<Record<PlanId, string>> = {};
+        const raw: Partial<Record<PlanId, DigitalGoodsPrice>> = {};
         for (const item of details) {
           const plan = SKU_TO_PLAN[item.itemId];
           if (plan) {
             localized[plan] = formatPrice(item.price);
+            raw[plan] = item.price;
           }
         }
+        rawPricesRef.current = raw;
         setPrices(localized);
       } catch (err) {
         console.warn('[PlayBilling] getDetails failed:', err);
@@ -154,10 +158,11 @@ export function usePlayBilling() {
           },
         ];
 
+        const itemPrice = rawPricesRef.current[plan];
         const paymentDetails: PaymentDetailsInit = {
           total: {
             label: 'Ambient Premium',
-            amount: { currency: 'INR', value: '0.00' },
+            amount: itemPrice ?? { currency: 'INR', value: '0.00' },
           },
         };
 
@@ -176,16 +181,22 @@ export function usePlayBilling() {
         // If a verification/acknowledgment backend is configured, verify & acknowledge server-side.
         // Google Play refunds unacknowledged purchases automatically after 72 hours.
         if (VERIFY_URL) {
-          const verifyRes = await fetch(VERIFY_URL, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              packageName: 'com.ambient.clock',
-              sku,
-              purchaseToken,
-            }),
-          });
-          if (!verifyRes.ok) {
+          let verified = false;
+          try {
+            const verifyRes = await fetch(VERIFY_URL, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                packageName: 'com.ambient.clock',
+                sku,
+                purchaseToken,
+              }),
+            });
+            verified = verifyRes.ok;
+          } catch (verifyErr) {
+            console.warn('[PlayBilling] verification request failed:', verifyErr);
+          }
+          if (!verified) {
             await response.complete('fail');
             const msg = 'Purchase verification failed. Please contact support if you were charged.';
             setError(msg);

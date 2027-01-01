@@ -27,8 +27,8 @@ export const CountdownEditModal: React.FC = () => {
 
   const handleApply = (_startImmediately: boolean = false) => {
     let h = Math.min(Math.max(hours || 0, 0), 24);
-    let m = Math.min(Math.max(mins || 0, 0), 60);
-    let s = Math.min(Math.max(secs || 0, 0), 60);
+    let m = Math.min(Math.max(mins || 0, 0), 59);
+    let s = Math.min(Math.max(secs || 0, 0), 59);
 
     let total = h * 3600 + m * 60 + s;
     if (total > 86400) total = 86400;
@@ -166,7 +166,7 @@ export const CountdownEditModal: React.FC = () => {
                   type="number"
                   className="input-field"
                   min="0"
-                  max="60"
+                  max="59"
                   value={mins}
                   onChange={e => setMins(parseInt(e.target.value, 10) || 0)}
                   style={{
@@ -185,7 +185,7 @@ export const CountdownEditModal: React.FC = () => {
                     fontWeight: 600,
                   }}
                 >
-                  MINS (0-60)
+                  MINS (0-59)
                 </span>
               </div>
               <span
@@ -203,7 +203,7 @@ export const CountdownEditModal: React.FC = () => {
                   type="number"
                   className="input-field"
                   min="0"
-                  max="60"
+                  max="59"
                   value={secs}
                   onChange={e => setSecs(parseInt(e.target.value, 10) || 0)}
                   style={{
@@ -222,7 +222,7 @@ export const CountdownEditModal: React.FC = () => {
                     fontWeight: 600,
                   }}
                 >
-                  SECS (0-60)
+                  SECS (0-59)
                 </span>
               </div>
             </div>

@@ -1,7 +1,10 @@
 import React, { createContext, useContext, useState, useEffect, ReactNode, useCallback } from 'react';
 import { AmbientState, FontId, ThemeId } from '../types';
-import { DEFAULT_STATE } from '../constants';
+import { ALL_FONTS, DEFAULT_STATE, PREMIUM_THEMES } from '../constants';
 import { fetchActivePlayPlan } from '../hooks/usePlayBilling';
+
+const PREMIUM_THEME_IDS = new Set(PREMIUM_THEMES.map(t => t.id));
+const PREMIUM_FONT_IDS = new Set(ALL_FONTS.filter(f => f.isPremium).map(f => f.id));
 
 export type ModalType = 'settings' | 'premium' | 'countdown' | 'pomodoro' | 'install' | null;
 
@@ -87,12 +90,46 @@ export const AmbientProvider: React.FC<{ children: ReactNode }> = ({ children })
       if (plan) {
         updateState({ isPremium: true, subscriptionPlan: plan });
       } else {
-        updateState({ isPremium: false, subscriptionPlan: null });
+        setState(prev => {
+          const next: AmbientState = {
+            ...prev,
+            isPremium: false,
+            subscriptionPlan: null,
+            theme: PREMIUM_THEME_IDS.has(prev.theme) ? DEFAULT_STATE.theme : prev.theme,
+            clockFont: PREMIUM_FONT_IDS.has(prev.clockFont) ? DEFAULT_STATE.clockFont : prev.clockFont,
+            activeSound: prev.activeSound !== 'off' ? 'off' : prev.activeSound,
+          };
+          try {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+          } catch (e) {
+            console.warn('Failed to save to LocalStorage:', e);
+          }
+          return next;
+        });
       }
     })();
     return () => {
       cancelled = true;
     };
+  }, [updateState]);
+
+  // Handle manifest app shortcuts (#screensaver, #nightstand)
+  useEffect(() => {
+    const applyHashShortcut = () => {
+      const hash = window.location.hash.toLowerCase();
+      if (hash === '#screensaver') {
+        setIsScreensaverActive(true);
+      } else if (hash === '#nightstand') {
+        updateState({ isNightstand: true });
+      } else {
+        return;
+      }
+      window.history.replaceState(null, '', window.location.pathname + window.location.search);
+    };
+
+    applyHashShortcut();
+    window.addEventListener('hashchange', applyHashShortcut);
+    return () => window.removeEventListener('hashchange', applyHashShortcut);
   }, [updateState]);
 
   const openModal = useCallback((modal: ModalType) => {

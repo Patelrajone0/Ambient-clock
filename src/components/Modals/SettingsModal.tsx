@@ -29,7 +29,7 @@ export const SettingsModal: React.FC = () => {
   } = useAmbient();
 
   const [locating, setLocating] = useState(false);
-  const { isInstalled, canPromptDirectly, promptInstall } = usePWAInstall();
+  const { isInstalled, isTWA, canPromptDirectly, promptInstall } = usePWAInstall();
 
   if (activeModal !== 'settings') return null;
 
@@ -564,7 +564,8 @@ export const SettingsModal: React.FC = () => {
             </div>
           </div>
 
-          {/* App Installation & Offline Standalone Access */}
+          {/* App Installation & Offline Standalone Access (hidden inside Android TWA) */}
+          {!isTWA && (
           <div className="setting-group" id="install-app-setting-group" style={{ marginTop: '0.5rem' }}>
             <div className="setting-title" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
               <span>📱 Install Ambient to Device</span>
@@ -628,6 +629,7 @@ export const SettingsModal: React.FC = () => {
               </button>
             </div>
           </div>
+          )}
 
           {/* Reset All Settings */}
           <div className="setting-group" style={{ marginTop: '0.5rem' }}>
@@ -669,8 +671,8 @@ export const SettingsModal: React.FC = () => {
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.6rem', marginTop: '0.5rem' }}>
               <a
                 href="./privacy.html"
-                target="_blank"
-                rel="noopener noreferrer"
+                target={isTWA ? undefined : '_blank'}
+                rel={isTWA ? undefined : 'noopener noreferrer'}
                 className="action-btn secondary-btn"
                 id="settings-privacy-link"
                 style={{
@@ -687,8 +689,8 @@ export const SettingsModal: React.FC = () => {
               </a>
               <a
                 href="./contact.html"
-                target="_blank"
-                rel="noopener noreferrer"
+                target={isTWA ? undefined : '_blank'}
+                rel={isTWA ? undefined : 'noopener noreferrer'}
                 className="action-btn secondary-btn"
                 id="settings-contact-link"
                 style={{
@@ -705,8 +707,8 @@ export const SettingsModal: React.FC = () => {
               </a>
               <a
                 href="./help.html"
-                target="_blank"
-                rel="noopener noreferrer"
+                target={isTWA ? undefined : '_blank'}
+                rel={isTWA ? undefined : 'noopener noreferrer'}
                 className="action-btn secondary-btn"
                 id="settings-help-link"
                 style={{

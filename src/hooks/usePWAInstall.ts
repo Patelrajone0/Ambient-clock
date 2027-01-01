@@ -15,6 +15,7 @@ export type DevicePlatform = 'ios' | 'android' | 'mac' | 'windows' | 'chrome-des
 export interface UsePWAInstallReturn {
   isInstallable: boolean;
   isInstalled: boolean;
+  isTWA: boolean;
   canPromptDirectly: boolean;
   platform: DevicePlatform;
   promptInstall: () => Promise<'accepted' | 'dismissed' | 'guide'>;
@@ -22,6 +23,10 @@ export interface UsePWAInstallReturn {
 
 export function usePWAInstall(): UsePWAInstallReturn {
   const [deferredPrompt, setDeferredPrompt] = useState<BeforeInstallPromptEvent | null>(null);
+  const [isTWA] = useState<boolean>(() => {
+    if (typeof document === 'undefined') return false;
+    return document.referrer.includes('android-app://');
+  });
   const [isInstalled, setIsInstalled] = useState<boolean>(() => {
     if (typeof window === 'undefined') return false;
     return (
@@ -114,6 +119,7 @@ export function usePWAInstall(): UsePWAInstallReturn {
   return {
     isInstallable: !isInstalled,
     isInstalled,
+    isTWA,
     canPromptDirectly: !!deferredPrompt,
     platform,
     promptInstall,

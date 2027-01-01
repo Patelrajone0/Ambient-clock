@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useAmbient } from '../../context/AmbientContext';
 import { PlanId, usePlayBilling } from '../../hooks/usePlayBilling';
+import { usePWAInstall } from '../../hooks/usePWAInstall';
 
 const DEFAULT_PRICES: Record<PlanId, string> = {
   '3m': '₹150',
@@ -14,8 +15,15 @@ const DEFAULT_MONTHLY: Record<PlanId, string> = {
   '1y': '₹37.5 / month',
 };
 
+const BILLING_CYCLE: Record<PlanId, string> = {
+  '3m': 'Billed every 3 months',
+  '6m': 'Billed every 6 months',
+  '1y': 'Billed yearly',
+};
+
 export const PremiumModal: React.FC = () => {
   const { activeModal, closeModal, activateSubscription } = useAmbient();
+  const { isTWA } = usePWAInstall();
   const { isAvailable, isLoading, isPurchasing, prices, error, setError, purchasePlan, restorePurchases } =
     usePlayBilling();
   const [selectedPlan, setSelectedPlan] = useState<PlanId>('1y');
@@ -96,9 +104,9 @@ export const PremiumModal: React.FC = () => {
                   {plan === '1y' && <span className="pricing-discount-badge">BEST VALUE</span>}
                   <span className="pricing-duration">{label}</span>
                   <div className="pricing-price">{displayPrice(plan)}</div>
-                  {showFallbackMonthly(plan) && (
-                    <span className="pricing-period">{DEFAULT_MONTHLY[plan]}</span>
-                  )}
+                  <span className="pricing-period">
+                    {showFallbackMonthly(plan) ? DEFAULT_MONTHLY[plan] : BILLING_CYCLE[plan]}
+                  </span>
                 </div>
               );
             })}
@@ -172,8 +180,16 @@ export const PremiumModal: React.FC = () => {
             </div>
           )}
 
-          <div style={{ marginTop: '0.9rem', fontSize: '0.75rem', color: 'var(--text-dim)' }}>
-            Manage or cancel anytime in Google Play → Payments &amp; subscriptions.
+          <div style={{ marginTop: '0.9rem', fontSize: '0.75rem', color: 'var(--text-dim)', lineHeight: '1.45' }}>
+            Subscriptions renew automatically at the selected price and billing period unless cancelled at least 24 hours before renewal in Google Play → Payments &amp; subscriptions.{' '}
+            <a
+              href="./privacy.html"
+              target={isTWA ? undefined : '_blank'}
+              rel={isTWA ? undefined : 'noopener noreferrer'}
+              style={{ color: 'var(--text-muted)', textDecoration: 'underline' }}
+            >
+              Privacy Policy
+            </a>
           </div>
         </div>
       </div>
