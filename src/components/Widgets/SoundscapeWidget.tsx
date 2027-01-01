@@ -2,8 +2,13 @@ import React from 'react';
 import { useAmbient } from '../../context/AmbientContext';
 import { SoundType } from '../../types';
 
+function formatSleepLeft(sec: number): string {
+  const mins = Math.ceil(sec / 60);
+  return `${mins}m`;
+}
+
 export const SoundscapeWidget: React.FC = () => {
-  const { state, updateState, openModal } = useAmbient();
+  const { state, updateState, openModal, sleepSecondsLeft } = useAmbient();
   const { activeSound, soundVolume, isPremium } = state;
 
   const handleSoundChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
@@ -41,6 +46,7 @@ export const SoundscapeWidget: React.FC = () => {
         <option value="rain">Gentle Rain 🌧️</option>
         <option value="ocean">Ocean Surf 🌊</option>
         <option value="pink">Pink Focus 🧠</option>
+        <option value="brown">Brown Sleep 🌙</option>
       </select>
       <input
         type="range"
@@ -53,6 +59,11 @@ export const SoundscapeWidget: React.FC = () => {
         title="Audio Volume"
         style={{ width: '50px', accentColor: 'var(--accent-color)', cursor: 'pointer' }}
       />
+      {sleepSecondsLeft !== null && sleepSecondsLeft > 0 && (
+        <span className="sleep-timer-pill" title="Sleep timer remaining">
+          💤 {formatSleepLeft(sleepSecondsLeft)}
+        </span>
+      )}
     </div>
   );
 };

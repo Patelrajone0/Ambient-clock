@@ -1980,3 +1980,245 @@ body.screensaver-active * {
 }
 
 
+
+/* SOLID THEME 7: Deep Ruby */
+[data-theme="solid-ruby"] {
+  --bg-color: #2b0912;
+  --text-main: #fff1f2;
+  --text-muted: rgba(255, 241, 242, 0.75);
+  --text-dim: rgba(255, 241, 242, 0.35);
+  --accent-color: #fb7185;
+  --accent-glow: rgba(251, 113, 133, 0.45);
+  --glass-bg: rgba(56, 12, 24, 0.8);
+  --glass-border: rgba(251, 113, 133, 0.25);
+  --glass-hover: rgba(251, 113, 133, 0.35);
+}
+
+/* SOLID THEME 8: Deep Ocean */
+[data-theme="solid-ocean"] {
+  --bg-color: #041f2e;
+  --text-main: #f0f9ff;
+  --text-muted: rgba(240, 249, 255, 0.75);
+  --text-dim: rgba(240, 249, 255, 0.35);
+  --accent-color: #38bdf8;
+  --accent-glow: rgba(56, 189, 248, 0.45);
+  --glass-bg: rgba(8, 42, 60, 0.8);
+  --glass-border: rgba(56, 189, 248, 0.25);
+  --glass-hover: rgba(56, 189, 248, 0.35);
+}
+
+/* Greeting & Alarm Armed Pill */
+.greeting-display {
+  font-size: clamp(0.95rem, 2vw, 1.25rem);
+  font-weight: 400;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  margin-bottom: 0.9rem;
+  opacity: 0.9;
+}
+
+.alarm-armed-pill {
+  margin-top: 0.9rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.3rem 0.75rem;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  color: var(--text-muted);
+  background: var(--glass-bg);
+  border: 1px solid var(--glass-border);
+  cursor: pointer;
+  transition: var(--transition-smooth);
+}
+
+.alarm-armed-pill:hover {
+  color: var(--text-main);
+  border-color: var(--accent-color);
+}
+
+/* Analog Clock */
+.analog-clock-svg {
+  width: clamp(190px, 34vmin, 340px);
+  height: clamp(190px, 34vmin, 340px);
+  filter: drop-shadow(0 0 28px var(--accent-glow));
+  overflow: visible;
+}
+
+.analog-clock-svg.compact {
+  width: clamp(135px, 22vmin, 210px);
+  height: clamp(135px, 22vmin, 210px);
+  margin-bottom: 1.1rem;
+}
+
+.analog-dial-ring {
+  stroke: var(--text-main);
+  stroke-opacity: 0.85;
+  fill: none;
+}
+
+.analog-tick {
+  stroke: var(--text-muted);
+}
+
+.analog-tick-major {
+  stroke: var(--text-main);
+}
+
+.analog-hand-hour,
+.analog-hand-minute {
+  stroke: var(--text-main);
+  stroke-linecap: round;
+}
+
+.analog-hand-second {
+  stroke: var(--accent-color);
+  stroke-linecap: round;
+}
+
+.analog-center-dot {
+  fill: var(--bg-color);
+  stroke: var(--text-main);
+}
+
+.clock-display.compact {
+  font-size: clamp(2.5rem, 8vw, 5.2rem);
+}
+
+/* Software Brightness Dimmer Overlay */
+.ambient-dimmer-overlay {
+  position: fixed;
+  inset: 0;
+  background: #000000;
+  z-index: 95;
+  pointer-events: none;
+  transition: opacity 0.25s ease;
+}
+
+/* Alarm Firing Banner */
+.alarm-ringing-banner {
+  position: fixed;
+  top: 1.5rem;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 150;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.9rem;
+  padding: 0.9rem 1.4rem;
+  border-radius: 20px;
+  background: rgba(15, 23, 42, 0.94);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid var(--accent-color);
+  box-shadow: 0 0 36px var(--accent-glow), 0 16px 48px rgba(0, 0, 0, 0.6);
+  color: #f8fafc;
+  animation: alarmPulse 1.6s ease-in-out infinite;
+}
+
+@keyframes alarmPulse {
+  0%, 100% { box-shadow: 0 0 24px var(--accent-glow), 0 16px 48px rgba(0, 0, 0, 0.6); }
+  50% { box-shadow: 0 0 46px var(--accent-glow), 0 16px 48px rgba(0, 0, 0, 0.6); }
+}
+
+.alarm-ringing-title {
+  font-size: 0.95rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+/* Breathing Guide Widget */
+.breathing-widget {
+  gap: 0.85rem;
+}
+
+.breathing-orb {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: radial-gradient(circle, var(--accent-color), transparent 75%);
+  border: 1.5px solid var(--accent-color);
+  box-shadow: 0 0 14px var(--accent-glow);
+  transform: scale(0.75);
+  transition: transform 0.6s ease-in-out;
+  flex-shrink: 0;
+}
+
+.breathing-phase-label {
+  font-size: 0.85rem;
+  font-weight: 600;
+  min-width: 72px;
+}
+
+/* Stopwatch Widget */
+.stopwatch-timer {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  font-size: 0.92rem;
+}
+
+.stopwatch-lap {
+  font-size: 0.74rem;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Battery Widget */
+.battery-widget {
+  font-variant-numeric: tabular-nums;
+  font-size: 0.86rem;
+  font-weight: 600;
+}
+
+/* Sleep Timer Chip */
+.sleep-timer-pill {
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: var(--accent-color);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Keyboard Shortcuts Grid in Settings */
+.shortcuts-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+}
+
+.shortcut-item {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  font-size: 0.82rem;
+  color: var(--text-muted);
+  padding: 0.45rem 0.65rem;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--glass-border);
+}
+
+.shortcut-key {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 24px;
+  padding: 0.15rem 0.4rem;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid var(--glass-border);
+  color: var(--text-main);
+  font-size: 0.75rem;
+  font-weight: 700;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+.range-slider {
+  accent-color: var(--accent-color);
+  cursor: pointer;
+}

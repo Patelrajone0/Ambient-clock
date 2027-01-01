@@ -23,7 +23,8 @@ val hasReleaseSigning = releaseStoreFile != null && releaseStoreFile.exists()
 
 android {
     namespace = "com.ambient.clock"
-    keypassword = system.getenv("ANDROID_KEY_PASSWORD")
+    compileSdk = 36
+
     defaultConfig {
         applicationId = "com.ambient.clock"
         minSdk = 24

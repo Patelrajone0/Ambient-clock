@@ -4,8 +4,11 @@ import { QuoteWidget } from './QuoteWidget';
 import { WeatherWidget } from './WeatherWidget';
 import { PomodoroWidget } from './PomodoroWidget';
 import { CountdownWidget } from './CountdownWidget';
+import { StopwatchWidget } from './StopwatchWidget';
+import { BreathingWidget } from './BreathingWidget';
 import { SoundscapeWidget } from './SoundscapeWidget';
 import { WorldClockWidget } from './WorldClockWidget';
+import { BatteryWidget } from './BatteryWidget';
 
 export const WidgetsBar: React.FC = () => {
   const { state } = useAmbient();
@@ -14,8 +17,11 @@ export const WidgetsBar: React.FC = () => {
     showWeather,
     showPomodoro,
     showCountdown,
+    showStopwatch,
+    showBreathing,
     showSoundscape,
     showWorldClock,
+    showBattery,
   } = state;
 
   return (
@@ -24,8 +30,11 @@ export const WidgetsBar: React.FC = () => {
       {showWeather && <WeatherWidget />}
       {showPomodoro && <PomodoroWidget />}
       {showCountdown && <CountdownWidget />}
+      {showStopwatch && <StopwatchWidget />}
+      {showBreathing && <BreathingWidget />}
       {showSoundscape && <SoundscapeWidget />}
       {showWorldClock && <WorldClockWidget />}
+      {showBattery && <BatteryWidget />}
     </div>
   );
 };

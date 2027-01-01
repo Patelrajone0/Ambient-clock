@@ -2,16 +2,17 @@ import React, { useState } from 'react';
 import { useAmbient } from '../../context/AmbientContext';
 import {
   ALL_FONTS,
+  DEFAULT_STATE,
   FREE_THEMES,
   PREMIUM_THEMES,
   SOLID_THEMES,
   WORLD_CITIES_OPTIONS,
 } from '../../constants';
-import { FontId, ScreensaverColorMode, ScreensaverSize, ThemeId } from '../../types';
+import { AmbientState, BreathingPattern, ClockStyle, FontId, ScreensaverColorMode, ScreensaverSize, ThemeId } from '../../types';
 import { AdSenseBanner } from '../AdSense/AdSenseBanner';
 import { AmbientColorPicker } from '../UI/AmbientColorPicker';
 import { usePWAInstall } from '../../hooks/usePWAInstall';
-import { CheckCircle2, Download, HelpCircle, Mail, Shield, Sparkles } from 'lucide-react';
+import { CheckCircle2, Download, HelpCircle, Mail, Shield, Sparkles, Upload } from 'lucide-react';
 
 
 export const SettingsModal: React.FC = () => {
@@ -32,6 +33,65 @@ export const SettingsModal: React.FC = () => {
   const { isInstalled, isTWA, canPromptDirectly, promptInstall } = usePWAInstall();
 
   if (activeModal !== 'settings') return null;
+
+  const handleExportSettings = () => {
+    const { isPremium: _p, subscriptionPlan: _s, ...exportable } = state;
+    void _p;
+    void _s;
+    const blob = new Blob([JSON.stringify(exportable, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'ambient-clock-settings.json';
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const handleImportSettings = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const parsed = JSON.parse(String(reader.result)) as Record<string, unknown>;
+        if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return;
+        const safeUpdates: Partial<AmbientState> = {};
+        const allowedKeys = Object.keys(DEFAULT_STATE) as (keyof AmbientState)[];
+        for (const key of allowedKeys) {
+          if (key === 'isPremium' || key === 'subscriptionPlan') continue;
+          if (!(key in parsed)) continue;
+          const defaultVal = DEFAULT_STATE[key];
+          const incomingVal = parsed[key];
+          if (Array.isArray(defaultVal)) {
+            if (Array.isArray(incomingVal) && incomingVal.every(v => typeof v === 'string')) {
+              (safeUpdates as Record<string, unknown>)[key] = incomingVal;
+            }
+          } else if (typeof incomingVal === typeof defaultVal) {
+            (safeUpdates as Record<string, unknown>)[key] = incomingVal;
+          }
+        }
+        if (!state.isPremium) {
+          if (safeUpdates.theme && PREMIUM_THEMES.some(t => t.id === safeUpdates.theme)) {
+            delete safeUpdates.theme;
+          }
+          if (
+            safeUpdates.clockFont &&
+            ALL_FONTS.some(f => f.id === safeUpdates.clockFont && f.isPremium)
+          ) {
+            delete safeUpdates.clockFont;
+          }
+          if (safeUpdates.activeSound && safeUpdates.activeSound !== 'off') {
+            delete safeUpdates.activeSound;
+          }
+        }
+        updateState(safeUpdates);
+      } catch {
+        alert('Invalid settings JSON file.');
+      }
+    };
+    reader.readAsText(file);
+    e.target.value = '';
+  };
 
   const handleInstallClick = async () => {
     if (canPromptDirectly) {
@@ -266,6 +326,120 @@ export const SettingsModal: React.FC = () => {
                 <span className="slider" />
               </label>
             </div>
+
+            <div className="setting-row">
+              <div className="setting-label">
+                <span>Clock Face Style (C)</span>
+                <span className="setting-sublabel">Digital, classic analog dial, or both</span>
+              </div>
+              <select
+                id="clock-style-select"
+                className="select-field"
+                value={state.clockStyle || 'digital'}
+                onChange={e => updateState({ clockStyle: e.target.value as ClockStyle })}
+              >
+                <option value="digital">Digital</option>
+                <option value="analog">Analog Classic</option>
+                <option value="both">Analog + Digital</option>
+              </select>
+            </div>
+
+            <div className="setting-row">
+              <div className="setting-label">
+                <span>Clock Scale</span>
+                <span className="setting-sublabel">{Math.round((state.clockScale || 1) * 100)}%</span>
+              </div>
+              <input
+                type="range"
+                id="clock-scale-slider"
+                className="range-slider"
+                min="0.6"
+                max="1.4"
+                step="0.05"
+                value={state.clockScale || 1}
+                onChange={e => updateState({ clockScale: parseFloat(e.target.value) })}
+                style={{ width: '140px' }}
+              />
+            </div>
+
+            <div className="setting-row">
+              <div className="setting-label">
+                <span>Screen Dimmer (D)</span>
+                <span className="setting-sublabel">Brightness {state.brightness ?? 100}%</span>
+              </div>
+              <input
+                type="range"
+                id="brightness-slider"
+                className="range-slider"
+                min="15"
+                max="100"
+                step="5"
+                value={state.brightness ?? 100}
+                onChange={e => updateState({ brightness: parseInt(e.target.value, 10) })}
+                style={{ width: '140px' }}
+              />
+            </div>
+
+            <div className="setting-row">
+              <div className="setting-label">Show Date</div>
+              <label className="switch">
+                <input
+                  type="checkbox"
+                  id="toggle-show-date"
+                  checked={state.showDate ?? true}
+                  onChange={e => updateState({ showDate: e.target.checked })}
+                />
+                <span className="slider" />
+              </label>
+            </div>
+
+            <div className="setting-row">
+              <div className="setting-label">
+                <span>Greeting Message</span>
+                <span className="setting-sublabel">Calm time-of-day greeting above the clock</span>
+              </div>
+              <label className="switch">
+                <input
+                  type="checkbox"
+                  id="toggle-greeting"
+                  checked={Boolean(state.showGreeting)}
+                  onChange={e => updateState({ showGreeting: e.target.checked })}
+                />
+                <span className="slider" />
+              </label>
+            </div>
+
+            {state.showGreeting && (
+              <div className="setting-row">
+                <div className="setting-label">Your Name (optional)</div>
+                <input
+                  type="text"
+                  id="greeting-name-input"
+                  className="input-field"
+                  placeholder="e.g. Raj"
+                  maxLength={32}
+                  value={state.userName || ''}
+                  onChange={e => updateState({ userName: e.target.value })}
+                  style={{ width: '160px' }}
+                />
+              </div>
+            )}
+
+            <div className="setting-row">
+              <div className="setting-label">
+                <span>Live Time in Tab Title</span>
+                <span className="setting-sublabel">Show current time in browser tab</span>
+              </div>
+              <label className="switch">
+                <input
+                  type="checkbox"
+                  id="toggle-title-clock"
+                  checked={Boolean(state.showTitleClock)}
+                  onChange={e => updateState({ showTitleClock: e.target.checked })}
+                />
+                <span className="slider" />
+              </label>
+            </div>
           </div>
 
           {/* Widgets Settings */}
@@ -364,6 +538,67 @@ export const SettingsModal: React.FC = () => {
             </div>
 
             <div className="setting-row">
+              <div className="setting-label">Stopwatch with Laps</div>
+              <label className="switch">
+                <input
+                  type="checkbox"
+                  id="toggle-stopwatch-widget"
+                  checked={Boolean(state.showStopwatch)}
+                  onChange={e => updateState({ showStopwatch: e.target.checked })}
+                />
+                <span className="slider" />
+              </label>
+            </div>
+
+            <div className="setting-row">
+              <div className="setting-label">
+                <span>Breathing Focus Guide</span>
+                <span className="setting-sublabel">Box (4-4-4-4) or Relax (4-7-8) pacer</span>
+              </div>
+              <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
+                {state.showBreathing && (
+                  <select
+                    id="breathing-pattern-select"
+                    className="select-field"
+                    value={state.breathingPattern || 'box'}
+                    onChange={e =>
+                      updateState({ breathingPattern: e.target.value as BreathingPattern })
+                    }
+                    style={{ padding: '0.3rem 0.5rem', fontSize: '0.8rem' }}
+                  >
+                    <option value="box">4-4-4-4</option>
+                    <option value="relax">4-7-8</option>
+                  </select>
+                )}
+                <label className="switch">
+                  <input
+                    type="checkbox"
+                    id="toggle-breathing-widget"
+                    checked={Boolean(state.showBreathing)}
+                    onChange={e => updateState({ showBreathing: e.target.checked })}
+                  />
+                  <span className="slider" />
+                </label>
+              </div>
+            </div>
+
+            <div className="setting-row">
+              <div className="setting-label">
+                <span>Battery Status Chip</span>
+                <span className="setting-sublabel">Shown on supported browsers &amp; devices</span>
+              </div>
+              <label className="switch">
+                <input
+                  type="checkbox"
+                  id="toggle-battery-widget"
+                  checked={Boolean(state.showBattery)}
+                  onChange={e => updateState({ showBattery: e.target.checked })}
+                />
+                <span className="slider" />
+              </label>
+            </div>
+
+            <div className="setting-row">
               <div className="setting-label">Ambient Soundscape Chip</div>
               <label className="switch">
                 <input
@@ -434,6 +669,69 @@ export const SettingsModal: React.FC = () => {
                 />
                 <span className="slider" />
               </label>
+            </div>
+
+            <div className="setting-row">
+              <div className="setting-label">
+                <span>Sleep Timer</span>
+                <span className="setting-sublabel">
+                  Stops soundscape and activates Nightstand mode
+                </span>
+              </div>
+              <select
+                id="sleep-timer-select"
+                className="select-field"
+                value={String(state.sleepTimerMin || 0)}
+                onChange={e => updateState({ sleepTimerMin: parseInt(e.target.value, 10) })}
+              >
+                <option value="0">Off</option>
+                <option value="15">15 Minutes</option>
+                <option value="30">30 Minutes</option>
+                <option value="60">1 Hour</option>
+                <option value="90">90 Minutes</option>
+              </select>
+            </div>
+
+            <div className="setting-row">
+              <div className="setting-label">
+                <span>Hourly Chime</span>
+                <span className="setting-sublabel">Soft bell at the top of each hour</span>
+              </div>
+              <label className="switch">
+                <input
+                  type="checkbox"
+                  id="toggle-hourly-chime"
+                  checked={Boolean(state.hourlyChime)}
+                  onChange={e => updateState({ hourlyChime: e.target.checked })}
+                />
+                <span className="slider" />
+              </label>
+            </div>
+
+            <div className="setting-row">
+              <div className="setting-label">
+                <span>Gentle Bedside Alarm</span>
+                <span className="setting-sublabel">Rings while Ambient Clock stays open</span>
+              </div>
+              <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
+                <input
+                  type="time"
+                  id="alarm-time-input"
+                  className="input-field"
+                  value={state.alarmTime || '07:00'}
+                  onChange={e => updateState({ alarmTime: e.target.value })}
+                  style={{ width: '110px' }}
+                />
+                <label className="switch">
+                  <input
+                    type="checkbox"
+                    id="toggle-alarm"
+                    checked={Boolean(state.alarmEnabled)}
+                    onChange={e => updateState({ alarmEnabled: e.target.checked })}
+                  />
+                  <span className="slider" />
+                </label>
+              </div>
             </div>
           </div>
 
@@ -630,6 +928,48 @@ export const SettingsModal: React.FC = () => {
             </div>
           </div>
           )}
+
+          {/* Keyboard Shortcuts */}
+          <div className="setting-group" style={{ marginTop: '0.5rem' }}>
+            <div className="setting-title">Keyboard Shortcuts</div>
+            <div className="shortcuts-grid">
+              <div className="shortcut-item"><span className="shortcut-key">S</span> Settings</div>
+              <div className="shortcut-item"><span className="shortcut-key">F</span> Fullscreen</div>
+              <div className="shortcut-item"><span className="shortcut-key">C</span> Clock Style</div>
+              <div className="shortcut-item"><span className="shortcut-key">D</span> Dimmer</div>
+              <div className="shortcut-item"><span className="shortcut-key">N</span> Nightstand</div>
+              <div className="shortcut-item"><span className="shortcut-key">Z</span> Screensaver</div>
+              <div className="shortcut-item"><span className="shortcut-key">Esc</span> Close / Exit</div>
+            </div>
+          </div>
+
+          {/* Backup & Restore Preferences */}
+          <div className="setting-group" style={{ marginTop: '0.5rem' }}>
+            <div className="setting-title">Backup &amp; Restore Preferences</div>
+            <div style={{ display: 'flex', gap: '0.6rem', flexWrap: 'wrap', marginTop: '0.5rem' }}>
+              <button
+                type="button"
+                className="action-btn secondary-btn"
+                id="export-settings-btn"
+                onClick={handleExportSettings}
+                style={{ flex: '1 1 140px', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.45rem' }}
+              >
+                <Download size={15} /> Export JSON
+              </button>
+              <label
+                className="action-btn secondary-btn"
+                style={{ flex: '1 1 140px', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.45rem', cursor: 'pointer' }}
+              >
+                <Upload size={15} /> Import JSON
+                <input
+                  type="file"
+                  accept="application/json,.json"
+                  onChange={handleImportSettings}
+                  style={{ display: 'none' }}
+                />
+              </label>
+            </div>
+          </div>
 
           {/* Reset All Settings */}
           <div className="setting-group" style={{ marginTop: '0.5rem' }}>

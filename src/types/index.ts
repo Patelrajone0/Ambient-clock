@@ -42,7 +42,11 @@ export type FontId =
   | 'Philosopher'
   | 'Tenor Sans';
 
-export type SoundType = 'off' | 'rain' | 'ocean' | 'pink';
+export type SoundType = 'off' | 'rain' | 'ocean' | 'pink' | 'brown';
+
+export type ClockStyle = 'digital' | 'analog' | 'both';
+
+export type BreathingPattern = 'box' | 'relax';
 
 export type ScreensaverSize = 'small' | 'medium' | 'large' | 'xlarge' | 'full';
 
@@ -61,6 +65,13 @@ export interface AmbientState {
   theme: ThemeId;
   customSolidColor: string;
   clockFont: FontId;
+  clockStyle: ClockStyle;
+  clockScale: number;
+  brightness: number;
+  showDate: boolean;
+  showGreeting: boolean;
+  userName: string;
+  showTitleClock: boolean;
   is24Hour: boolean;
   showSeconds: boolean;
   isNightstand: boolean;
@@ -72,9 +83,17 @@ export interface AmbientState {
   pomodoroDurationSec: number;
   showCountdown: boolean;
   countdownDurationSec: number;
+  showStopwatch: boolean;
+  showBreathing: boolean;
+  breathingPattern: BreathingPattern;
+  showBattery: boolean;
   showSoundscape: boolean;
   activeSound: SoundType;
   soundVolume: number;
+  sleepTimerMin: number;
+  hourlyChime: boolean;
+  alarmEnabled: boolean;
+  alarmTime: string; // HH:MM (24h)
   showWorldClock: boolean;
   worldCities: string[];
   screensaverTimeout: number; // 0 = off, or in minutes (e.g. 0.5, 2, 5, 10)

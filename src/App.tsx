@@ -9,6 +9,7 @@ import { SettingsModal } from './components/Modals/SettingsModal';
 import { PremiumModal } from './components/Modals/PremiumModal';
 import { CountdownEditModal } from './components/Modals/CountdownEditModal';
 import { InstallModal } from './components/Modals/InstallModal';
+import { AmbientOverlays } from './components/UI/AmbientOverlays';
 
 import { useWakeLock } from './hooks/useWakeLock';
 
@@ -34,6 +35,9 @@ const AmbientApp: React.FC = () => {
 
       {/* Pure Black OLED Screensaver Overlay */}
       <ScreensaverOverlay />
+
+      {/* Brightness Dimmer & Alarm Overlays */}
+      <AmbientOverlays />
 
       {/* Modals */}
       <SettingsModal />

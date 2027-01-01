@@ -23,6 +23,7 @@ interface AmbientContextType {
   startScreensaver: () => void;
   exitScreensaver: () => void;
   toggleFullscreen: () => void;
+  sleepSecondsLeft: number | null;
 }
 
 const AmbientContext = createContext<AmbientContextType | undefined>(undefined);
@@ -44,6 +45,7 @@ export const AmbientProvider: React.FC<{ children: ReactNode }> = ({ children })
 
   const [activeModal, setActiveModal] = useState<ModalType>(null);
   const [isScreensaverActive, setIsScreensaverActive] = useState<boolean>(false);
+  const [sleepSecondsLeft, setSleepSecondsLeft] = useState<number | null>(null);
 
   // Synchronize state changes to LocalStorage
   const updateState = useCallback((updates: Partial<AmbientState>) => {
@@ -215,7 +217,11 @@ export const AmbientProvider: React.FC<{ children: ReactNode }> = ({ children })
   // Global Keyboard Shortcuts
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (document.activeElement?.tagName === 'INPUT' || document.activeElement?.tagName === 'SELECT') {
+      if (
+        document.activeElement?.tagName === 'INPUT' ||
+        document.activeElement?.tagName === 'SELECT' ||
+        document.activeElement?.tagName === 'TEXTAREA'
+      ) {
         return;
       }
       if (e.key === 'Escape') {
@@ -229,12 +235,54 @@ export const AmbientProvider: React.FC<{ children: ReactNode }> = ({ children })
         startScreensaver();
       } else if (e.key === 'n' || e.key === 'N') {
         setNightstandMode(!state.isNightstand);
+      } else if (e.key === 'c' || e.key === 'C') {
+        const order: AmbientState['clockStyle'][] = ['digital', 'analog', 'both'];
+        const nextIdx = (order.indexOf(state.clockStyle || 'digital') + 1) % order.length;
+        updateState({ clockStyle: order[nextIdx] });
+      } else if (e.key === 'd' || e.key === 'D') {
+        const cur = state.brightness ?? 100;
+        const next = cur > 70 ? 65 : cur > 40 ? 35 : 100;
+        updateState({ brightness: next });
       }
     };
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [closeModal, exitScreensaver, openModal, setNightstandMode, state.isNightstand, startScreensaver, toggleFullscreen]);
+  }, [
+    closeModal,
+    exitScreensaver,
+    openModal,
+    setNightstandMode,
+    state.isNightstand,
+    state.clockStyle,
+    state.brightness,
+    startScreensaver,
+    toggleFullscreen,
+    updateState,
+  ]);
+
+  // Sleep Timer countdown (stops soundscape and activates Nightstand mode when complete)
+  useEffect(() => {
+    const mins = state.sleepTimerMin || 0;
+    if (mins <= 0) {
+      setSleepSecondsLeft(null);
+      return;
+    }
+
+    setSleepSecondsLeft(mins * 60);
+    const interval = setInterval(() => {
+      setSleepSecondsLeft(prev => {
+        if (prev === null || prev <= 1) {
+          clearInterval(interval);
+          updateState({ activeSound: 'off', sleepTimerMin: 0, isNightstand: true });
+          return null;
+        }
+        return prev - 1;
+      });
+    }, 1000);
+
+    return () => clearInterval(interval);
+  }, [state.sleepTimerMin, updateState]);
 
   // Screensaver Auto-Inactivity Timer
   useEffect(() => {
@@ -277,6 +325,7 @@ export const AmbientProvider: React.FC<{ children: ReactNode }> = ({ children })
         startScreensaver,
         exitScreensaver,
         toggleFullscreen,
+        sleepSecondsLeft,
       }}
     >
       {children}
