@@ -1,7 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import { Bell } from 'lucide-react';
 import { useAmbient } from '../../context/AmbientContext';
+import { DateFormatMode } from '../../types';
 import { AnalogClock } from './AnalogClock';
+import { FlipClock } from './FlipClock';
 
 function getGreeting(hour: number, userName: string): string {
   const base =
@@ -16,12 +18,39 @@ function getGreeting(hour: number, userName: string): string {
   return trimmed ? `${base}, ${trimmed}` : base;
 }
 
+function formatDate(date: Date, mode: DateFormatMode): string {
+  switch (mode) {
+    case 'short':
+      return date.toLocaleDateString(undefined, {
+        weekday: 'short',
+        month: 'short',
+        day: 'numeric',
+      });
+    case 'iso':
+      return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(
+        date.getDate()
+      ).padStart(2, '0')}`;
+    case 'numeric':
+      return date.toLocaleDateString();
+    default:
+      return date.toLocaleDateString(undefined, {
+        weekday: 'long',
+        month: 'long',
+        day: 'numeric',
+        year: 'numeric',
+      });
+  }
+}
+
 export const HeroClock: React.FC = () => {
-  const { state, openModal } = useAmbient();
+  const { state, openModal, toggleFullscreen } = useAmbient();
   const {
     is24Hour,
     showSeconds,
     showDate,
+    dateFormat,
+    blinkColon,
+    pixelShift,
     clockStyle,
     clockScale,
     showGreeting,
@@ -33,6 +62,7 @@ export const HeroClock: React.FC = () => {
   } = state;
 
   const [now, setNow] = useState(() => new Date());
+  const [shift, setShift] = useState({ x: 0, y: 0 });
 
   useEffect(() => {
     const interval = setInterval(() => {
@@ -40,6 +70,21 @@ export const HeroClock: React.FC = () => {
     }, 1000);
     return () => clearInterval(interval);
   }, []);
+
+  // Gentle OLED anti-burn-in pixel shift every 60s when enabled
+  useEffect(() => {
+    if (!pixelShift) {
+      setShift({ x: 0, y: 0 });
+      return;
+    }
+    const shiftTimer = setInterval(() => {
+      setShift({
+        x: Math.round((Math.random() - 0.5) * 8),
+        y: Math.round((Math.random() - 0.5) * 8),
+      });
+    }, 60000);
+    return () => clearInterval(shiftTimer);
+  }, [pixelShift]);
 
   let hours = now.getHours();
   const minutes = String(now.getMinutes()).padStart(2, '0');
@@ -54,12 +99,7 @@ export const HeroClock: React.FC = () => {
 
   const formattedHours = String(hours).padStart(is24Hour ? 2 : 1, '0');
   const timeStr = `${formattedHours}:${minutes}`;
-  const dateStr = now.toLocaleDateString(undefined, {
-    weekday: 'long',
-    month: 'long',
-    day: 'numeric',
-    year: 'numeric',
-  });
+  const dateStr = formatDate(now, dateFormat || 'long');
 
   // Update browser tab title when live tab clock is enabled
   useEffect(() => {
@@ -72,13 +112,15 @@ export const HeroClock: React.FC = () => {
 
   const showAnalog = clockStyle === 'analog' || clockStyle === 'both';
   const showDigital = clockStyle === 'digital' || clockStyle === 'both';
+  const showFlip = clockStyle === 'flip';
   const greetingText = getGreeting(now.getHours(), userName || '');
 
   return (
     <main
       className="clock-container"
+      onDoubleClick={toggleFullscreen}
       style={{
-        transform: `scale(${clockScale || 1})`,
+        transform: `translate(${shift.x}px, ${shift.y}px) scale(${clockScale || 1})`,
         transformOrigin: 'center center',
       }}
     >
@@ -96,13 +138,28 @@ export const HeroClock: React.FC = () => {
         />
       )}
 
+      {showFlip && (
+        <FlipClock
+          hoursStr={formattedHours}
+          minutesStr={minutes}
+          secondsStr={seconds}
+          ampm={ampm}
+          showSeconds={showSeconds && !isNightstand}
+          blinkColon={Boolean(blinkColon)}
+        />
+      )}
+
       {showDigital && (
         <div
           className={`clock-display ${clockStyle === 'both' ? 'compact' : ''}`}
           id="clock-display"
           aria-label="Current Time"
         >
-          <span id="clock-time">{timeStr}</span>
+          <span id="clock-time">
+            {formattedHours}
+            <span className={`clock-colon ${blinkColon ? 'blink' : ''}`}>:</span>
+            {minutes}
+          </span>
           {showSeconds && (
             <span id="clock-seconds" className="clock-seconds">
               {seconds}

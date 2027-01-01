@@ -42,9 +42,13 @@ export type FontId =
   | 'Philosopher'
   | 'Tenor Sans';
 
-export type SoundType = 'off' | 'rain' | 'ocean' | 'pink' | 'brown';
+export type SoundType = 'off' | 'rain' | 'ocean' | 'pink' | 'brown' | 'wind' | 'campfire';
 
-export type ClockStyle = 'digital' | 'analog' | 'both';
+export type ClockStyle = 'digital' | 'analog' | 'both' | 'flip';
+
+export type DateFormatMode = 'long' | 'short' | 'iso' | 'numeric';
+
+export type ProgressScope = 'day' | 'week' | 'year';
 
 export type BreathingPattern = 'box' | 'relax';
 
@@ -68,6 +72,9 @@ export interface AmbientState {
   clockStyle: ClockStyle;
   clockScale: number;
   brightness: number;
+  blinkColon: boolean;
+  pixelShift: boolean;
+  dateFormat: DateFormatMode;
   showDate: boolean;
   showGreeting: boolean;
   userName: string;
@@ -75,14 +82,26 @@ export interface AmbientState {
   is24Hour: boolean;
   showSeconds: boolean;
   isNightstand: boolean;
+  autoNightstand: boolean;
+  nightstandStart: string; // HH:MM
+  nightstandEnd: string; // HH:MM
   showQuote: boolean;
+  customQuotes: Quote[];
   showWeather: boolean;
   weatherCity: string;
   weatherUnit: 'C' | 'F';
   showPomodoro: boolean;
   pomodoroDurationSec: number;
+  focusSessionsDate: string; // YYYY-MM-DD
+  focusSessionsToday: number;
+  focusMinutesToday: number;
   showCountdown: boolean;
   countdownDurationSec: number;
+  showEventCountdown: boolean;
+  eventTitle: string;
+  eventDate: string; // YYYY-MM-DDTHH:mm
+  showDayProgress: boolean;
+  progressScope: ProgressScope;
   showStopwatch: boolean;
   showBreathing: boolean;
   breathingPattern: BreathingPattern;
@@ -90,6 +109,7 @@ export interface AmbientState {
   showSoundscape: boolean;
   activeSound: SoundType;
   soundVolume: number;
+  isMuted: boolean;
   sleepTimerMin: number;
   hourlyChime: boolean;
   alarmEnabled: boolean;

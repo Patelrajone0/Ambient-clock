@@ -1,11 +1,9 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useAmbient } from '../../context/AmbientContext';
-import { useSoundEngine } from '../../hooks/useSoundEngine';
 
 export const CountdownWidget: React.FC = () => {
-  const { state, openModal } = useAmbient();
-  const { countdownDurationSec, activeSound, soundVolume } = state;
-  const { playCountdownChime } = useSoundEngine(activeSound, soundVolume);
+  const { state, openModal, playCountdownChime } = useAmbient();
+  const { countdownDurationSec } = state;
 
   const [timeLeft, setTimeLeft] = useState(countdownDurationSec || 15 * 60);
   const [isRunning, setIsRunning] = useState(false);

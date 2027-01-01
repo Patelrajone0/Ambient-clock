@@ -8,7 +8,7 @@ import {
   SOLID_THEMES,
   WORLD_CITIES_OPTIONS,
 } from '../../constants';
-import { AmbientState, BreathingPattern, ClockStyle, FontId, ScreensaverColorMode, ScreensaverSize, ThemeId } from '../../types';
+import { AmbientState, BreathingPattern, ClockStyle, DateFormatMode, FontId, ProgressScope, Quote, ScreensaverColorMode, ScreensaverSize, ThemeId } from '../../types';
 import { AdSenseBanner } from '../AdSense/AdSenseBanner';
 import { AmbientColorPicker } from '../UI/AmbientColorPicker';
 import { usePWAInstall } from '../../hooks/usePWAInstall';
@@ -30,9 +30,29 @@ export const SettingsModal: React.FC = () => {
   } = useAmbient();
 
   const [locating, setLocating] = useState(false);
+  const [newQuoteText, setNewQuoteText] = useState('');
+  const [newQuoteAuthor, setNewQuoteAuthor] = useState('');
   const { isInstalled, isTWA, canPromptDirectly, promptInstall } = usePWAInstall();
 
   if (activeModal !== 'settings') return null;
+
+  const handleAddQuote = () => {
+    const trimmed = newQuoteText.trim();
+    if (!trimmed) return;
+    const entry: Quote = {
+      quote: trimmed,
+      author: newQuoteAuthor.trim() || 'Personal',
+    };
+    const next = [...(Array.isArray(state.customQuotes) ? state.customQuotes : []), entry];
+    updateState({ customQuotes: next, showQuote: true });
+    setNewQuoteText('');
+    setNewQuoteAuthor('');
+  };
+
+  const handleRemoveQuote = (idx: number) => {
+    const current = Array.isArray(state.customQuotes) ? state.customQuotes : [];
+    updateState({ customQuotes: current.filter((_, i) => i !== idx) });
+  };
 
   const handleExportSettings = () => {
     const { isPremium: _p, subscriptionPlan: _s, ...exportable } = state;
@@ -63,7 +83,18 @@ export const SettingsModal: React.FC = () => {
           const defaultVal = DEFAULT_STATE[key];
           const incomingVal = parsed[key];
           if (Array.isArray(defaultVal)) {
-            if (Array.isArray(incomingVal) && incomingVal.every(v => typeof v === 'string')) {
+            if (key === 'customQuotes') {
+              if (Array.isArray(incomingVal)) {
+                const validQuotes = incomingVal.filter(
+                  (q): q is Quote =>
+                    Boolean(q) &&
+                    typeof q === 'object' &&
+                    typeof (q as Quote).quote === 'string' &&
+                    typeof (q as Quote).author === 'string'
+                );
+                safeUpdates.customQuotes = validQuotes;
+              }
+            } else if (Array.isArray(incomingVal) && incomingVal.every(v => typeof v === 'string')) {
               (safeUpdates as Record<string, unknown>)[key] = incomingVal;
             }
           } else if (typeof incomingVal === typeof defaultVal) {
@@ -330,7 +361,7 @@ export const SettingsModal: React.FC = () => {
             <div className="setting-row">
               <div className="setting-label">
                 <span>Clock Face Style (C)</span>
-                <span className="setting-sublabel">Digital, classic analog dial, or both</span>
+                <span className="setting-sublabel">Digital, classic analog, both, or retro flip</span>
               </div>
               <select
                 id="clock-style-select"
@@ -341,6 +372,57 @@ export const SettingsModal: React.FC = () => {
                 <option value="digital">Digital</option>
                 <option value="analog">Analog Classic</option>
                 <option value="both">Analog + Digital</option>
+                <option value="flip">Flip Clock</option>
+              </select>
+            </div>
+
+            <div className="setting-row">
+              <div className="setting-label">
+                <span>Blinking Colon</span>
+                <span className="setting-sublabel">Classic pulse separator in Digital &amp; Flip</span>
+              </div>
+              <label className="switch">
+                <input
+                  type="checkbox"
+                  id="toggle-blink-colon"
+                  checked={Boolean(state.blinkColon)}
+                  onChange={e => updateState({ blinkColon: e.target.checked })}
+                />
+                <span className="slider" />
+              </label>
+            </div>
+
+            <div className="setting-row">
+              <div className="setting-label">
+                <span>OLED Pixel Shift</span>
+                <span className="setting-sublabel">Subtle ±4px drift every minute for burn-in safety</span>
+              </div>
+              <label className="switch">
+                <input
+                  type="checkbox"
+                  id="toggle-pixel-shift"
+                  checked={Boolean(state.pixelShift)}
+                  onChange={e => updateState({ pixelShift: e.target.checked })}
+                />
+                <span className="slider" />
+              </label>
+            </div>
+
+            <div className="setting-row">
+              <div className="setting-label">
+                <span>Date Format</span>
+                <span className="setting-sublabel">Display format below the clock</span>
+              </div>
+              <select
+                id="date-format-select"
+                className="select-field"
+                value={state.dateFormat || 'long'}
+                onChange={e => updateState({ dateFormat: e.target.value as DateFormatMode })}
+              >
+                <option value="long">Long (Friday, Jan 1, 2027)</option>
+                <option value="short">Short (Fri, Jan 1)</option>
+                <option value="iso">ISO (2027-01-01)</option>
+                <option value="numeric">Numeric (1/1/2027)</option>
               </select>
             </div>
 
@@ -512,7 +594,14 @@ export const SettingsModal: React.FC = () => {
             </div>
 
             <div className="setting-row">
-              <div className="setting-label">Pomodoro / Focus Timer</div>
+              <div className="setting-label">
+                <span>Pomodoro / Focus Timer</span>
+                {state.focusSessionsToday > 0 && state.focusSessionsDate === `${new Date().getFullYear()}-${String(new Date().getMonth() + 1).padStart(2, '0')}-${String(new Date().getDate()).padStart(2, '0')}` && (
+                  <span className="setting-sublabel">
+                    Today: {state.focusSessionsToday} sessions ({state.focusMinutesToday} min)
+                  </span>
+                )}
+              </div>
               <label className="switch">
                 <input
                   type="checkbox"
@@ -535,6 +624,131 @@ export const SettingsModal: React.FC = () => {
                 />
                 <span className="slider" />
               </label>
+            </div>
+
+            <div className="setting-row">
+              <div className="setting-label">
+                <span>Event Countdown</span>
+                <span className="setting-sublabel">Count down to a target date or deadline</span>
+              </div>
+              <label className="switch">
+                <input
+                  type="checkbox"
+                  id="toggle-event-countdown"
+                  checked={Boolean(state.showEventCountdown)}
+                  onChange={e => updateState({ showEventCountdown: e.target.checked })}
+                />
+                <span className="slider" />
+              </label>
+            </div>
+
+            {state.showEventCountdown && (
+              <div className="setting-row" style={{ flexWrap: 'wrap', gap: '0.5rem' }}>
+                <input
+                  type="text"
+                  id="event-title-input"
+                  className="input-field"
+                  placeholder="Event title"
+                  maxLength={40}
+                  value={state.eventTitle || ''}
+                  onChange={e => updateState({ eventTitle: e.target.value })}
+                  style={{ flex: '1 1 130px' }}
+                />
+                <input
+                  type="datetime-local"
+                  id="event-date-input"
+                  className="input-field"
+                  value={state.eventDate || ''}
+                  onChange={e => updateState({ eventDate: e.target.value })}
+                  style={{ flex: '1 1 180px' }}
+                />
+              </div>
+            )}
+
+            <div className="setting-row">
+              <div className="setting-label">
+                <span>Day / Week / Year Progress</span>
+                <span className="setting-sublabel">Click the bar to cycle scopes</span>
+              </div>
+              <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
+                {state.showDayProgress && (
+                  <select
+                    id="progress-scope-select"
+                    className="select-field"
+                    value={state.progressScope || 'day'}
+                    onChange={e => updateState({ progressScope: e.target.value as ProgressScope })}
+                    style={{ padding: '0.3rem 0.5rem', fontSize: '0.8rem' }}
+                  >
+                    <option value="day">Today</option>
+                    <option value="week">Week</option>
+                    <option value="year">Year</option>
+                  </select>
+                )}
+                <label className="switch">
+                  <input
+                    type="checkbox"
+                    id="toggle-day-progress"
+                    checked={Boolean(state.showDayProgress)}
+                    onChange={e => updateState({ showDayProgress: e.target.checked })}
+                  />
+                  <span className="slider" />
+                </label>
+              </div>
+            </div>
+
+            <div className="setting-row" style={{ flexDirection: 'column', alignItems: 'stretch', gap: '0.45rem' }}>
+              <div className="setting-label">
+                <span>Custom Quotes &amp; Mantras</span>
+                <span className="setting-sublabel">Added quotes rotate inside the Quote widget</span>
+              </div>
+              <div style={{ display: 'flex', gap: '0.45rem', flexWrap: 'wrap' }}>
+                <input
+                  type="text"
+                  id="custom-quote-input"
+                  className="input-field"
+                  placeholder="Write a calm quote or mantra..."
+                  maxLength={140}
+                  value={newQuoteText}
+                  onChange={e => setNewQuoteText(e.target.value)}
+                  style={{ flex: '2 1 180px' }}
+                />
+                <input
+                  type="text"
+                  id="custom-quote-author-input"
+                  className="input-field"
+                  placeholder="Author"
+                  maxLength={40}
+                  value={newQuoteAuthor}
+                  onChange={e => setNewQuoteAuthor(e.target.value)}
+                  style={{ flex: '1 1 100px' }}
+                />
+                <button
+                  type="button"
+                  className="action-btn secondary-btn"
+                  id="add-custom-quote-btn"
+                  onClick={handleAddQuote}
+                  style={{ padding: '0.5rem 0.85rem' }}
+                >
+                  Add
+                </button>
+              </div>
+              {Array.isArray(state.customQuotes) && state.customQuotes.length > 0 && (
+                <div className="custom-quotes-list">
+                  {state.customQuotes.map((q, idx) => (
+                    <div key={`${q.quote}-${idx}`} className="custom-quote-item">
+                      <span>"{q.quote}" — {q.author}</span>
+                      <button
+                        type="button"
+                        className="custom-quote-remove"
+                        onClick={() => handleRemoveQuote(idx)}
+                        aria-label="Remove quote"
+                      >
+                        ✕
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
 
             <div className="setting-row">
@@ -691,6 +905,45 @@ export const SettingsModal: React.FC = () => {
                 <option value="90">90 Minutes</option>
               </select>
             </div>
+
+            <div className="setting-row">
+              <div className="setting-label">
+                <span>Auto-Nightstand Schedule</span>
+                <span className="setting-sublabel">Automatically switch on/off during quiet hours</span>
+              </div>
+              <label className="switch">
+                <input
+                  type="checkbox"
+                  id="toggle-auto-nightstand"
+                  checked={Boolean(state.autoNightstand)}
+                  onChange={e => updateState({ autoNightstand: e.target.checked })}
+                />
+                <span className="slider" />
+              </label>
+            </div>
+
+            {state.autoNightstand && (
+              <div className="setting-row" style={{ gap: '0.5rem', flexWrap: 'wrap' }}>
+                <span style={{ fontSize: '0.82rem', color: 'var(--text-muted)' }}>Start</span>
+                <input
+                  type="time"
+                  id="nightstand-start-input"
+                  className="input-field"
+                  value={state.nightstandStart || '22:00'}
+                  onChange={e => updateState({ nightstandStart: e.target.value })}
+                  style={{ width: '110px' }}
+                />
+                <span style={{ fontSize: '0.82rem', color: 'var(--text-muted)' }}>End</span>
+                <input
+                  type="time"
+                  id="nightstand-end-input"
+                  className="input-field"
+                  value={state.nightstandEnd || '07:00'}
+                  onChange={e => updateState({ nightstandEnd: e.target.value })}
+                  style={{ width: '110px' }}
+                />
+              </div>
+            )}
 
             <div className="setting-row">
               <div className="setting-label">
@@ -938,7 +1191,9 @@ export const SettingsModal: React.FC = () => {
               <div className="shortcut-item"><span className="shortcut-key">C</span> Clock Style</div>
               <div className="shortcut-item"><span className="shortcut-key">D</span> Dimmer</div>
               <div className="shortcut-item"><span className="shortcut-key">N</span> Nightstand</div>
+              <div className="shortcut-item"><span className="shortcut-key">M</span> Mute Audio</div>
               <div className="shortcut-item"><span className="shortcut-key">Z</span> Screensaver</div>
+              <div className="shortcut-item"><span className="shortcut-key">?</span> Help Guide</div>
               <div className="shortcut-item"><span className="shortcut-key">Esc</span> Close / Exit</div>
             </div>
           </div>

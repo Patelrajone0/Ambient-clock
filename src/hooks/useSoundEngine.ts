@@ -91,6 +91,27 @@ export function useSoundEngine(activeSound: SoundType, volume: number) {
     return buffer;
   };
 
+  // Cozy fireplace buffer: warm rumble + gentle sparse crackle pops
+  const createCampfireBuffer = (ctx: AudioContext) => {
+    const bufferSize = 4 * ctx.sampleRate;
+    const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+    const output = buffer.getChannelData(0);
+    let lastOut = 0;
+    let crackleDecay = 0;
+    for (let i = 0; i < bufferSize; i++) {
+      const white = Math.random() * 2 - 1;
+      lastOut = (lastOut + 0.015 * white) / 1.015;
+      let sample = lastOut * 2.1;
+      if (Math.random() < 0.00055) {
+        crackleDecay = (Math.random() * 0.6 + 0.3) * (Math.random() > 0.5 ? 1 : -1);
+      }
+      sample += crackleDecay;
+      crackleDecay *= 0.992;
+      output[i] = Math.max(-0.95, Math.min(0.95, sample));
+    }
+    return buffer;
+  };
+
   const playSound = useCallback(
     (type: SoundType, vol: number) => {
       try {
@@ -146,6 +167,34 @@ export function useSoundEngine(activeSound: SoundType, volume: number) {
           const filter = ctx.createBiquadFilter();
           filter.type = 'lowpass';
           filter.frequency.setValueAtTime(360, ctx.currentTime);
+          filterNodeRef.current = filter;
+          noiseNode.connect(filter);
+          filter.connect(gainNode);
+        } else if (type === 'wind') {
+          noiseNode.buffer = createPinkNoiseBuffer(ctx);
+          const filter = ctx.createBiquadFilter();
+          filter.type = 'bandpass';
+          filter.frequency.setValueAtTime(520, ctx.currentTime);
+          filter.Q.setValueAtTime(1.8, ctx.currentTime);
+          filterNodeRef.current = filter;
+
+          const lfo = ctx.createOscillator();
+          lfo.frequency.setValueAtTime(0.08, ctx.currentTime);
+          const lfoGain = ctx.createGain();
+          lfoGain.gain.setValueAtTime(260, ctx.currentTime);
+
+          lfo.connect(lfoGain);
+          lfoGain.connect(filter.frequency);
+          lfo.start();
+          lfoNodeRef.current = lfo;
+
+          noiseNode.connect(filter);
+          filter.connect(gainNode);
+        } else if (type === 'campfire') {
+          noiseNode.buffer = createCampfireBuffer(ctx);
+          const filter = ctx.createBiquadFilter();
+          filter.type = 'lowpass';
+          filter.frequency.setValueAtTime(1600, ctx.currentTime);
           filterNodeRef.current = filter;
           noiseNode.connect(filter);
           filter.connect(gainNode);

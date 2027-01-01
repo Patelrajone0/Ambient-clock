@@ -4,6 +4,8 @@ import { QuoteWidget } from './QuoteWidget';
 import { WeatherWidget } from './WeatherWidget';
 import { PomodoroWidget } from './PomodoroWidget';
 import { CountdownWidget } from './CountdownWidget';
+import { EventCountdownWidget } from './EventCountdownWidget';
+import { ProgressWidget } from './ProgressWidget';
 import { StopwatchWidget } from './StopwatchWidget';
 import { BreathingWidget } from './BreathingWidget';
 import { SoundscapeWidget } from './SoundscapeWidget';
@@ -17,6 +19,8 @@ export const WidgetsBar: React.FC = () => {
     showWeather,
     showPomodoro,
     showCountdown,
+    showEventCountdown,
+    showDayProgress,
     showStopwatch,
     showBreathing,
     showSoundscape,
@@ -30,6 +34,8 @@ export const WidgetsBar: React.FC = () => {
       {showWeather && <WeatherWidget />}
       {showPomodoro && <PomodoroWidget />}
       {showCountdown && <CountdownWidget />}
+      {showEventCountdown && <EventCountdownWidget />}
+      {showDayProgress && <ProgressWidget />}
       {showStopwatch && <StopwatchWidget />}
       {showBreathing && <BreathingWidget />}
       {showSoundscape && <SoundscapeWidget />}

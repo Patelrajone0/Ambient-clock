@@ -1,14 +1,10 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { BellRing } from 'lucide-react';
 import { useAmbient } from '../../context/AmbientContext';
-import { useSoundEngine } from '../../hooks/useSoundEngine';
 
 export const AmbientOverlays: React.FC = () => {
-  const { state } = useAmbient();
-  const { brightness, hourlyChime, alarmEnabled, alarmTime, soundVolume } = state;
-
-  // Pass 'off' so we reuse only the chime helpers without spawning a duplicate ambient noise node.
-  const { playHourlyChime, playAlarmChime } = useSoundEngine('off', soundVolume);
+  const { state, playHourlyChime, playAlarmChime } = useAmbient();
+  const { brightness, hourlyChime, alarmEnabled, alarmTime } = state;
 
   const [alarmRinging, setAlarmRinging] = useState(false);
   const [snoozeTarget, setSnoozeTarget] = useState<string | null>(null);

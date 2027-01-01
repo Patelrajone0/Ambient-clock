@@ -9,6 +9,7 @@ import { SettingsModal } from './components/Modals/SettingsModal';
 import { PremiumModal } from './components/Modals/PremiumModal';
 import { CountdownEditModal } from './components/Modals/CountdownEditModal';
 import { InstallModal } from './components/Modals/InstallModal';
+import { ShortcutsModal } from './components/Modals/ShortcutsModal';
 import { AmbientOverlays } from './components/UI/AmbientOverlays';
 
 import { useWakeLock } from './hooks/useWakeLock';
@@ -44,6 +45,7 @@ const AmbientApp: React.FC = () => {
       <PremiumModal />
       <CountdownEditModal />
       <InstallModal />
+      <ShortcutsModal />
     </>
   );
 };

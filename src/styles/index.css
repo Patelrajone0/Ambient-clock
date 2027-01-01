@@ -2222,3 +2222,252 @@ body.screensaver-active * {
   accent-color: var(--accent-color);
   cursor: pointer;
 }
+
+/* Blinking Colon */
+.clock-colon {
+  display: inline-block;
+  transition: opacity 0.2s ease;
+}
+
+.clock-colon.blink {
+  animation: colonBlink 1s steps(1, end) infinite;
+}
+
+@keyframes colonBlink {
+  0%, 49% { opacity: 1; }
+  50%, 100% { opacity: 0.22; }
+}
+
+/* Flip Clock (Split-Flap Retro Minimal) */
+.flip-clock-display {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(0.45rem, 1.4vw, 1rem);
+  font-family: var(--font-clock);
+}
+
+.flip-unit-group {
+  display: flex;
+  gap: clamp(0.25rem, 0.7vw, 0.45rem);
+}
+
+.flip-card {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: clamp(2.8rem, 8.5vw, 6.2rem);
+  height: clamp(3.9rem, 12vw, 8.6rem);
+  border-radius: clamp(8px, 1.4vw, 16px);
+  background: var(--glass-bg);
+  border: 1px solid var(--glass-border);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  font-size: clamp(2.4rem, 7.6vw, 5.6rem);
+  font-weight: 700;
+  color: var(--text-main);
+  overflow: hidden;
+  text-shadow: 0 0 24px var(--accent-glow);
+}
+
+.flip-card::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: 1.5px;
+  background: rgba(0, 0, 0, 0.45);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.06);
+  pointer-events: none;
+}
+
+.flip-card.small {
+  width: clamp(1.9rem, 4.4vw, 3.2rem);
+  height: clamp(2.6rem, 6.2vw, 4.4rem);
+  font-size: clamp(1.4rem, 3.6vw, 2.6rem);
+  opacity: 0.85;
+}
+
+.flip-card.flipping {
+  animation: flapFlip 0.36s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes flapFlip {
+  0% { transform: perspective(600px) rotateX(-55deg); opacity: 0.7; }
+  100% { transform: perspective(600px) rotateX(0deg); opacity: 1; }
+}
+
+.flip-separator {
+  font-size: clamp(2rem, 6vw, 4.5rem);
+  font-weight: 700;
+  color: var(--text-muted);
+  margin: 0 -0.1rem;
+  line-height: 1;
+}
+
+.flip-ampm-badge {
+  position: absolute;
+  bottom: 0.45rem;
+  left: 0.5rem;
+  font-family: var(--font-ui);
+  font-size: clamp(0.55rem, 1vw, 0.72rem);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--text-muted);
+}
+
+/* Pomodoro Mode Pills & Streak */
+.pomodoro-modes {
+  display: inline-flex;
+  gap: 0.2rem;
+  background: rgba(255, 255, 255, 0.05);
+  border-radius: 999px;
+  padding: 0.15rem;
+}
+
+.pomodoro-mode-btn {
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 0.68rem;
+  font-weight: 600;
+  padding: 0.18rem 0.45rem;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: var(--transition-smooth);
+}
+
+.pomodoro-mode-btn.active {
+  background: var(--accent-color);
+  color: #0b0b10;
+}
+
+.focus-streak-badge {
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: var(--accent-color);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Event Countdown Widget */
+.event-countdown-widget {
+  gap: 0.6rem;
+}
+
+.event-countdown-label {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  font-weight: 600;
+  max-width: 140px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.event-countdown-time {
+  font-variant-numeric: tabular-nums;
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: var(--text-main);
+}
+
+/* Progress Bar Widget */
+.progress-widget {
+  min-width: 190px;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.35rem;
+  padding: 0.65rem 1rem;
+  cursor: pointer;
+}
+
+.progress-widget-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  gap: 0.8rem;
+}
+
+.progress-widget-pct {
+  color: var(--accent-color);
+  font-variant-numeric: tabular-nums;
+}
+
+.progress-track {
+  width: 100%;
+  height: 6px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.12);
+  overflow: hidden;
+}
+
+.progress-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: var(--accent-color);
+  box-shadow: 0 0 10px var(--accent-glow);
+  transition: width 0.5s ease;
+}
+
+/* Custom Quotes Manager in Settings */
+.custom-quotes-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  margin-top: 0.6rem;
+  max-height: 180px;
+  overflow-y: auto;
+}
+
+.custom-quote-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.5rem 0.75rem;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--glass-border);
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+.custom-quote-remove {
+  background: transparent;
+  border: none;
+  color: #f87171;
+  cursor: pointer;
+  font-size: 0.9rem;
+  padding: 0.15rem 0.35rem;
+  border-radius: 6px;
+}
+
+.custom-quote-remove:hover {
+  background: rgba(239, 68, 68, 0.15);
+}
+
+/* Mute Button */
+.mute-btn {
+  background: transparent;
+  border: none;
+  color: inherit;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0.85;
+  padding: 0.15rem;
+}
+
+.mute-btn:hover {
+  opacity: 1;
+}
+
+/* Gentle Pixel Shift Transition */
+.clock-container {
+  transition: transform 1.2s ease;
+}

@@ -1,12 +1,31 @@
-import React, { createContext, useContext, useState, useEffect, ReactNode, useCallback } from 'react';
+import React, { createContext, useContext, useState, useEffect, useRef, ReactNode, useCallback } from 'react';
 import { AmbientState, FontId, ThemeId } from '../types';
 import { ALL_FONTS, DEFAULT_STATE, PREMIUM_THEMES } from '../constants';
 import { fetchActivePlayPlan } from '../hooks/usePlayBilling';
+import { useSoundEngine } from '../hooks/useSoundEngine';
 
 const PREMIUM_THEME_IDS = new Set(PREMIUM_THEMES.map(t => t.id));
 const PREMIUM_FONT_IDS = new Set(ALL_FONTS.filter(f => f.isPremium).map(f => f.id));
 
-export type ModalType = 'settings' | 'premium' | 'countdown' | 'pomodoro' | 'install' | null;
+export type ModalType = 'settings' | 'premium' | 'countdown' | 'pomodoro' | 'install' | 'shortcuts' | null;
+
+function toMinutes(hhmm: string): number {
+  const [h, m] = (hhmm || '00:00').split(':').map(n => parseInt(n, 10) || 0);
+  return h * 60 + m;
+}
+
+function isInSchedule(nowMinutes: number, startStr: string, endStr: string): boolean {
+  const start = toMinutes(startStr);
+  const end = toMinutes(endStr);
+  if (start === end) return false;
+  if (start < end) return nowMinutes >= start && nowMinutes < end;
+  return nowMinutes >= start || nowMinutes < end;
+}
+
+function getTodayKey(): string {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
 
 interface AmbientContextType {
   state: AmbientState;
@@ -24,6 +43,11 @@ interface AmbientContextType {
   exitScreensaver: () => void;
   toggleFullscreen: () => void;
   sleepSecondsLeft: number | null;
+  recordFocusSession: (minutes: number) => void;
+  playPomodoroChime: () => void;
+  playCountdownChime: () => void;
+  playHourlyChime: () => void;
+  playAlarmChime: () => void;
 }
 
 const AmbientContext = createContext<AmbientContextType | undefined>(undefined);
@@ -46,6 +70,15 @@ export const AmbientProvider: React.FC<{ children: ReactNode }> = ({ children })
   const [activeModal, setActiveModal] = useState<ModalType>(null);
   const [isScreensaverActive, setIsScreensaverActive] = useState<boolean>(false);
   const [sleepSecondsLeft, setSleepSecondsLeft] = useState<number | null>(null);
+  const lastScheduledStateRef = useRef<boolean | null>(null);
+
+  // Single global sound engine instance (prevents duplicate noise nodes across widgets)
+  const {
+    playPomodoroChime,
+    playCountdownChime,
+    playHourlyChime,
+    playAlarmChime,
+  } = useSoundEngine(state.activeSound, state.isMuted ? 0 : state.soundVolume);
 
   // Synchronize state changes to LocalStorage
   const updateState = useCallback((updates: Partial<AmbientState>) => {
@@ -78,6 +111,26 @@ export const AmbientProvider: React.FC<{ children: ReactNode }> = ({ children })
   const setNightstandMode = useCallback((enabled: boolean) => {
     updateState({ isNightstand: enabled });
   }, [updateState]);
+
+  const recordFocusSession = useCallback((minutes: number) => {
+    const today = getTodayKey();
+    const rounded = Math.max(1, Math.round(minutes));
+    setState(prev => {
+      const sameDay = prev.focusSessionsDate === today;
+      const next: AmbientState = {
+        ...prev,
+        focusSessionsDate: today,
+        focusSessionsToday: sameDay ? (prev.focusSessionsToday || 0) + 1 : 1,
+        focusMinutesToday: sameDay ? (prev.focusMinutesToday || 0) + rounded : rounded,
+      };
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+      } catch (e) {
+        console.warn('Failed to save to LocalStorage:', e);
+      }
+      return next;
+    });
+  }, []);
 
   const activateSubscription = useCallback((plan: '3m' | '6m' | '1y') => {
     updateState({ isPremium: true, subscriptionPlan: plan });
@@ -236,13 +289,17 @@ export const AmbientProvider: React.FC<{ children: ReactNode }> = ({ children })
       } else if (e.key === 'n' || e.key === 'N') {
         setNightstandMode(!state.isNightstand);
       } else if (e.key === 'c' || e.key === 'C') {
-        const order: AmbientState['clockStyle'][] = ['digital', 'analog', 'both'];
+        const order: AmbientState['clockStyle'][] = ['digital', 'analog', 'both', 'flip'];
         const nextIdx = (order.indexOf(state.clockStyle || 'digital') + 1) % order.length;
         updateState({ clockStyle: order[nextIdx] });
       } else if (e.key === 'd' || e.key === 'D') {
         const cur = state.brightness ?? 100;
         const next = cur > 70 ? 65 : cur > 40 ? 35 : 100;
         updateState({ brightness: next });
+      } else if (e.key === 'm' || e.key === 'M') {
+        updateState({ isMuted: !state.isMuted });
+      } else if (e.key === '?') {
+        setActiveModal(prev => (prev === 'shortcuts' ? null : 'shortcuts'));
       }
     };
 
@@ -256,10 +313,36 @@ export const AmbientProvider: React.FC<{ children: ReactNode }> = ({ children })
     state.isNightstand,
     state.clockStyle,
     state.brightness,
+    state.isMuted,
     startScreensaver,
     toggleFullscreen,
     updateState,
   ]);
+
+  // Auto-Nightstand schedule (fires on boundary transitions so manual toggles still work)
+  useEffect(() => {
+    if (!state.autoNightstand) {
+      lastScheduledStateRef.current = null;
+      return;
+    }
+
+    const checkSchedule = () => {
+      const now = new Date();
+      const inWindow = isInSchedule(
+        now.getHours() * 60 + now.getMinutes(),
+        state.nightstandStart || '22:00',
+        state.nightstandEnd || '07:00'
+      );
+      if (lastScheduledStateRef.current === null || lastScheduledStateRef.current !== inWindow) {
+        lastScheduledStateRef.current = inWindow;
+        updateState({ isNightstand: inWindow });
+      }
+    };
+
+    checkSchedule();
+    const interval = setInterval(checkSchedule, 30000);
+    return () => clearInterval(interval);
+  }, [state.autoNightstand, state.nightstandStart, state.nightstandEnd, updateState]);
 
   // Sleep Timer countdown (stops soundscape and activates Nightstand mode when complete)
   useEffect(() => {
@@ -326,6 +409,11 @@ export const AmbientProvider: React.FC<{ children: ReactNode }> = ({ children })
         exitScreensaver,
         toggleFullscreen,
         sleepSecondsLeft,
+        recordFocusSession,
+        playPomodoroChime,
+        playCountdownChime,
+        playHourlyChime,
+        playAlarmChime,
       }}
     >
       {children}
